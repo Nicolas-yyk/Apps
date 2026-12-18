@@ -1,0 +1,6 @@
+{
+  "name": "Agenda Técnica — App & APK",
+  "description": "Agenda de atendimentos técnicos para segurança eletrônica com instalação PWA no celular e gerador de projeto APK para Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
