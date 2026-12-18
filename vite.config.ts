@@ -28,8 +28,8 @@ export default defineConfig(() => {
           short_name: 'Agenda Téc.',
           description:
             'Agenda de atendimentos técnicos para segurança eletrônica: portões, cerca elétrica, câmeras, alarme e interfone.',
-          theme_color: '#111318',
-          background_color: '#111318',
+          theme_color: '#0B1220',
+          background_color: '#0B1220',
           display: 'standalone',
           start_url: '/',
           scope: '/',

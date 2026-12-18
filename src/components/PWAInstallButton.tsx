@@ -30,7 +30,7 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="install-guide-title"
@@ -38,7 +38,7 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl pb-safe">
+      <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-6 shadow-xl pb-safe">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <img
@@ -48,7 +48,7 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
             />
             <h3
               id="install-guide-title"
-              className="text-base font-bold text-slate-900 dark:text-slate-100"
+              className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]"
             >
               {isIOS
                 ? 'Instalar no iPhone / iPad'
@@ -61,7 +61,7 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar guia"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -70,19 +70,19 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
         {isIOS ? (
           <ol className="mt-4 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
             <li className="flex items-start gap-2">
-              <span className="font-mono font-semibold text-[#1f5fd6] dark:text-[#5b9bff]">1.</span>
+              <span className="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">1.</span>
               <span>
                 Toque no botão <strong>Compartilhar</strong> (<Share className="w-3.5 h-3.5 inline -mt-0.5" />) na barra do Safari.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="font-mono font-semibold text-[#1f5fd6] dark:text-[#5b9bff]">2.</span>
+              <span className="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">2.</span>
               <span>
                 Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="font-mono font-semibold text-[#1f5fd6] dark:text-[#5b9bff]">3.</span>
+              <span className="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">3.</span>
               <span>
                 Confirme em <strong>Adicionar</strong> para usar como aplicativo.
               </span>
@@ -91,14 +91,14 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
         ) : isAndroid ? (
           <ol className="mt-4 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
             <li className="flex items-start gap-2">
-              <span className="font-mono font-semibold text-[#1f5fd6] dark:text-[#5b9bff]">1.</span>
+              <span className="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">1.</span>
               <span>
                 Se abriu pelo WhatsApp ou Instagram, toque em <strong>⋮</strong> e escolha{' '}
                 <strong>Abrir no Chrome</strong>.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="font-mono font-semibold text-[#1f5fd6] dark:text-[#5b9bff]">2.</span>
+              <span className="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">2.</span>
               <span>
                 No menu <strong>⋮</strong> do Chrome, toque em <strong>Instalar aplicativo</strong> ou{' '}
                 <strong>Adicionar à tela inicial</strong>.
@@ -108,14 +108,14 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
         ) : (
           <ol className="mt-4 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
             <li className="flex items-start gap-2">
-              <span className="font-mono font-semibold text-[#1f5fd6] dark:text-[#5b9bff]">1.</span>
+              <span className="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">1.</span>
               <span>
                 Clique no ícone de <strong>Instalar</strong> na barra de endereço do navegador (ou menu{' '}
                 <strong>⋮</strong>).
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="font-mono font-semibold text-[#1f5fd6] dark:text-[#5b9bff]">2.</span>
+              <span className="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">2.</span>
               <span>
                 Confirme em <strong>Instalar</strong> para criar o atalho na sua área de trabalho.
               </span>
@@ -126,7 +126,7 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="mt-5 w-full min-h-[44px] rounded-xl bg-[#1f5fd6] text-white text-sm font-semibold hover:bg-[#1950b8] transition-colors cursor-pointer"
+          className="mt-5 w-full min-h-[44px] rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] transition-colors cursor-pointer"
         >
           Entendi
         </button>
@@ -147,7 +147,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
     return null;
   }
 
-  const baseClass = `inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1f5fd6] text-white font-semibold transition-colors hover:bg-[#1950b8] whitespace-nowrap shrink-0 cursor-pointer ${
+  const baseClass = `inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] text-white font-semibold transition-colors hover:bg-[#1D4ED8] whitespace-nowrap shrink-0 cursor-pointer ${
     compact ? 'min-h-[40px] px-3 text-xs' : 'min-h-[44px] px-4 py-2.5 text-sm'
   }`;
 
@@ -227,15 +227,15 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ variant = 'b
   };
 
   const actionClass =
-    'min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#1f5fd6] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#1950b8] transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+    'min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#1D4ED8] transition-colors whitespace-nowrap shrink-0 cursor-pointer';
 
   return (
     <>
       <div
         className={
           variant === 'card'
-            ? 'rounded-2xl bg-[#111318] text-white border border-slate-800 p-4 flex items-center justify-between gap-3 shadow-sm'
-            : 'bg-[#111318] text-white border-b border-slate-800'
+            ? 'rounded-2xl bg-[#0B1220] dark:bg-[#172438] text-white border border-[#24354F] p-4 flex items-center justify-between gap-3'
+            : 'bg-[#0B1220] dark:bg-[#172438] text-white border-b border-[#24354F]'
         }
       >
         <div

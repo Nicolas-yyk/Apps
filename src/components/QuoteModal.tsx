@@ -262,9 +262,14 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
     }
   };
 
+  const inputWhiteClass =
+    'w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-white dark:bg-[#172438] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]';
+  const inputBgClass =
+    'w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]';
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quote-modal-title"
@@ -272,15 +277,15 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
     >
-      <div className="w-full sm:max-w-2xl max-h-[94dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#f5f6f8] dark:bg-[#14171c] border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl">
+      <div className="w-full sm:max-w-2xl max-h-[94dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#F4F7FB] dark:bg-[#0B1220] border-t sm:border border-[#DCE4F0] dark:border-[#24354F] shadow-xl">
         <div className="sm:hidden flex justify-center pt-3 pb-1">
           <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
         </div>
 
-        <div className="flex items-center justify-between px-5 pt-3 sm:pt-5 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-between px-5 pt-3 sm:pt-5 pb-3 border-b border-[#DCE4F0] dark:border-[#24354F]">
           <h2
             id="quote-modal-title"
-            className="text-lg font-bold text-slate-900 dark:text-slate-100"
+            className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]"
           >
             {editingQuote ? `Editar ${editingQuote.number}` : 'Novo orçamento'}
           </h2>
@@ -288,7 +293,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar janela"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-[#EEF3FA] dark:hover:bg-[#172438] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -296,51 +301,51 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           {/* Identificação e datas */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                 Número
               </label>
               <input
                 type="text"
                 value={number}
                 onChange={(e) => setNumber(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1d2128] text-sm font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                className={`${inputWhiteClass} font-mono`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                 Emissão
               </label>
               <input
                 type="date"
                 value={issueDate}
                 onChange={(e) => setIssueDate(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1d2128] text-sm font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                className={`${inputWhiteClass} font-mono`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                 Validade
               </label>
               <input
                 type="date"
                 value={validUntil}
                 onChange={(e) => setValidUntil(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1d2128] text-sm font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                className={`${inputWhiteClass} font-mono`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                 Status
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as QuoteStatus)}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1d2128] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                className={inputWhiteClass}
               >
                 {QUOTE_STATUS_OPTIONS.map((opt) => (
                   <option key={opt.key} value={opt.key}>
@@ -351,8 +356,8 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
             </div>
           </div>
 
-          {/* Cliente: selecionar da lista ou criar novo na hora */}
-          <div className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+          {/* Cliente */}
+          <div className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                 Cliente do orçamento
@@ -360,7 +365,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowNewClientBox((prev) => !prev)}
-                className="min-h-[36px] px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1f5fd6] dark:text-[#5b9bff] inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[38px] px-3 py-1 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>{showNewClientBox ? 'Fechar cadastro' : '+ Novo cliente'}</span>
@@ -372,7 +377,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                 <select
                   value={selectedClientId}
                   onChange={(e) => handleSelectClient(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                  className={inputBgClass}
                 >
                   <option value="">
                     {clients.length === 0
@@ -393,14 +398,14 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                     placeholder="Nome do cliente"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                    className={inputBgClass}
                   />
                   <input
                     type="tel"
                     value={clientPhone}
                     onChange={(e) => setClientPhone(e.target.value)}
                     placeholder="Telefone / WhatsApp"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                    className={inputBgClass}
                   />
                 </div>
                 <input
@@ -408,13 +413,13 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                   value={clientAddress}
                   onChange={(e) => setClientAddress(e.target.value)}
                   placeholder="Endereço do cliente"
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                  className={inputBgClass}
                 />
               </div>
             )}
 
             {showNewClientBox && (
-              <div className="rounded-xl bg-[#f5f6f8] dark:bg-[#14171c] border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5">
+              <div className="rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] p-3.5 space-y-2.5">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                   Cadastrar cliente e salvar na lista
                 </p>
@@ -423,7 +428,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                   value={newCliName}
                   onChange={(e) => setNewCliName(e.target.value)}
                   placeholder="Nome completo ou condomínio"
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                  className={inputWhiteClass}
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
@@ -431,21 +436,21 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                     value={newCliPhone}
                     onChange={(e) => setNewCliPhone(e.target.value)}
                     placeholder="Telefone / WhatsApp"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                    className={inputWhiteClass}
                   />
                   <input
                     type="text"
                     value={newCliAddress}
                     onChange={(e) => setNewCliAddress(e.target.value)}
                     placeholder="Endereço (rua, número, bairro)"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                    className={inputWhiteClass}
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleSaveInlineClient}
                   disabled={savingClient}
-                  className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#1f5fd6] text-white text-xs font-semibold hover:bg-[#1950b8] transition-colors disabled:opacity-50 cursor-pointer"
+                  className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {savingClient ? 'Salvando cliente...' : 'Salvar cliente e usar neste orçamento'}
                 </button>
@@ -454,7 +459,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
           </div>
 
           {/* Serviços e valores */}
-          <div className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+          <div className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                 Serviços e valores
@@ -462,7 +467,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
               <button
                 type="button"
                 onClick={() => setItems((prev) => [...prev, makeEmptyItem()])}
-                className="min-h-[36px] px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1f5fd6] dark:text-[#5b9bff] inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[38px] px-3 py-1 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Adicionar serviço</span>
@@ -477,7 +482,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-xl bg-[#f5f6f8] dark:bg-[#14171c] border border-slate-200 dark:border-slate-800 p-3 space-y-2.5"
+                    className="rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] p-3 space-y-2.5"
                   >
                     <div className="flex items-center gap-2">
                       <input
@@ -487,20 +492,20 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                           handleUpdateItem(item.id, { description: e.target.value })
                         }
                         placeholder={`Descrição do serviço ou peça #${idx + 1}`}
-                        className="flex-1 min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                        className={inputWhiteClass}
                       />
                       <button
                         type="button"
                         onClick={() => handleRemoveItem(item.id)}
                         disabled={items.length <= 1}
                         aria-label="Remover item"
-                        className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-35 transition-colors cursor-pointer"
+                        className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-[#DCE4F0] dark:border-[#24354F] text-slate-500 hover:text-[#DC2626] hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-35 transition-colors cursor-pointer shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2.5 items-center">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
                       <div>
                         <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                           Qtd.
@@ -515,7 +520,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                               quantity: Math.max(0, Number(e.target.value) || 0),
                             })
                           }
-                          className="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                          className={`${inputWhiteClass} font-mono tabular-nums`}
                         />
                       </div>
 
@@ -533,15 +538,15 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                               unitPrice: Math.max(0, Number(e.target.value) || 0),
                             })
                           }
-                          className="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                          className={`${inputWhiteClass} font-mono tabular-nums`}
                         />
                       </div>
 
-                      <div className="text-right">
-                        <span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                      <div className="flex sm:block items-center justify-between sm:text-right pt-1 sm:pt-0">
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400 sm:mb-1">
                           Subtotal
                         </span>
-                        <span className="font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        <span className="font-mono tabular-nums text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           {formatCurrencyBrl(rowSub)}
                         </span>
                       </div>
@@ -551,9 +556,9 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
               })}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#DCE4F0] dark:border-[#24354F]">
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                   Desconto (R$)
                 </label>
                 <input
@@ -562,7 +567,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                   step="0.01"
                   value={discount}
                   onChange={(e) => setDiscount(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                  className={`${inputBgClass} font-mono tabular-nums`}
                 />
               </div>
 
@@ -570,7 +575,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                 <span className="text-xs text-slate-500 dark:text-slate-400">
                   Total do orçamento
                 </span>
-                <span className="text-xl font-bold font-mono tabular-nums text-[#1f5fd6] dark:text-[#5b9bff]">
+                <span className="text-xl font-bold font-mono tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                   {formatCurrencyBrl(totals.total)}
                 </span>
               </div>
@@ -578,7 +583,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+            <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
               Observações e condições de pagamento
             </label>
             <textarea
@@ -586,22 +591,22 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Prazo de execução, formas de pagamento, garantia..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1d2128] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-white dark:bg-[#172438] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 
           {errorMsg && (
-            <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{errorMsg}</p>
+            <p className="text-xs font-medium text-[#DC2626] dark:text-rose-400">{errorMsg}</p>
           )}
         </div>
 
-        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1b2029] rounded-b-2xl flex flex-wrap items-center gap-2.5 pb-safe">
+        <div className="px-5 py-3.5 border-t border-[#DCE4F0] dark:border-[#24354F] bg-white dark:bg-[#172438] rounded-b-2xl flex flex-wrap items-center gap-2.5 pb-safe">
           {editingQuote && (
             <button
               type="button"
               onClick={handleDelete}
               disabled={submitting}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 text-xs sm:text-sm font-semibold hover:bg-rose-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-[#DC2626] dark:text-rose-400 text-xs sm:text-sm font-semibold hover:bg-rose-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {confirmDelete ? 'Confirmar?' : 'Excluir'}
             </button>
@@ -611,7 +616,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
             type="button"
             onClick={() => handleSaveAndMaybePdf(false)}
             disabled={submitting}
-            className="flex-1 min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#14171c] text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+            className="flex-1 min-h-[44px] px-4 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors whitespace-nowrap cursor-pointer"
           >
             Salvar rascunho
           </button>
@@ -620,7 +625,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
             type="button"
             onClick={() => handleSaveAndMaybePdf(true)}
             disabled={submitting}
-            className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#1f5fd6] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1950b8] transition-colors whitespace-nowrap cursor-pointer"
+            className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1D4ED8] transition-colors whitespace-nowrap cursor-pointer"
           >
             <FileDown className="w-4 h-4 shrink-0" />
             <span>{submitting ? 'Gerando...' : 'Concluir e gerar PDF'}</span>

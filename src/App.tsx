@@ -1,16 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
-import {
-  CalendarDays,
-  CreditCard,
-  FileText,
-  Settings,
-  WifiOff,
-} from 'lucide-react';
 import { AgendaView } from './components/AgendaView';
+import { AppShell, type NavSection } from './components/AppShell';
+import { AppointmentModal } from './components/AppointmentModal';
 import { AuthScreen } from './components/AuthScreen';
 import { BillingView, type BillingStatusData } from './components/BillingView';
-import { PWAInstallBanner, PWAInstallButton } from './components/PWAInstallButton';
+import { DashboardView } from './components/DashboardView';
+import { MoreView } from './components/MoreView';
+import { QuoteModal } from './components/QuoteModal';
 import { QuotesView } from './components/QuotesView';
 import { SettingsView, type AgendaViewMode } from './components/SettingsView';
 import { auth } from './firebase';
@@ -56,8 +53,6 @@ import {
   type NotificationSettingsState,
 } from './services/notifications';
 
-type ActiveTab = 'agenda' | 'quotes' | 'billing' | 'settings';
-
 const THEME_STORAGE_KEY = 'agenda-tecnica-theme';
 const VIEW_MODE_KEY = 'agenda-tecnica-view-mode';
 
@@ -68,8 +63,16 @@ export default function App() {
   const [billing, setBilling] = useState<BillingStatusData | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('agenda');
+  const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [settingsFromQuotes, setSettingsFromQuotes] = useState(false);
+  const [openNewClientSignal, setOpenNewClientSignal] = useState(0);
+
+  // Shared quick modals triggered directly from Dashboard
+  const [dashAppointmentModalOpen, setDashAppointmentModalOpen] = useState(false);
+  const [dashEditingAppointment, setDashEditingAppointment] =
+    useState<Appointment | null>(null);
+  const [dashQuoteModalOpen, setDashQuoteModalOpen] = useState(false);
+
   const [agendaViewMode, setAgendaViewMode] = useState<AgendaViewMode>(() => {
     try {
       return localStorage.getItem(VIEW_MODE_KEY) === 'calendar' ? 'calendar' : 'list';
@@ -104,6 +107,12 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', darkMode ? '#0B1220' : '#F4F7FB');
+    }
+
     try {
       localStorage.setItem(THEME_STORAGE_KEY, darkMode ? 'dark' : 'light');
     } catch {
@@ -344,14 +353,14 @@ export default function App() {
     }
   };
 
-  const selectTab = (next: ActiveTab, fromQuotes = false) => {
+  const navigateTo = (next: NavSection, fromQuotes = false) => {
     setSettingsFromQuotes(next === 'settings' && fromQuotes);
-    setActiveTab(next);
+    setActiveSection(next);
   };
 
   if (!authReady) {
     return (
-      <div className="min-h-dvh bg-[#f5f6f8] dark:bg-[#12151b] flex flex-col items-center justify-center gap-3 p-4">
+      <div className="min-h-dvh bg-[#F4F7FB] dark:bg-[#0B1220] flex flex-col items-center justify-center gap-3 p-4">
         <img
           src="/assets/aistudio/nk_icone_fundo_preto_redondo_ac7afd34.png"
           alt="Logo NK"
@@ -376,102 +385,55 @@ export default function App() {
   const trialActive = trialProfile?.trialActive ?? true;
   const isPaidActive = billing?.planStatus === 'active';
   const hasFullAccess = trialActive || isPaidActive;
-  const effectiveTab: ActiveTab =
-    !hasFullAccess && activeTab !== 'billing' && activeTab !== 'settings' ? 'billing' : activeTab;
+  const effectiveSection: NavSection =
+    !hasFullAccess &&
+    activeSection !== 'billing' &&
+    activeSection !== 'settings' &&
+    activeSection !== 'more'
+      ? 'billing'
+      : activeSection;
 
   return (
-    <div className="min-h-dvh bg-[#f5f6f8] dark:bg-[#12151b] text-[#1b1f27] dark:text-[#eceef2] flex flex-col">
-      <header className="bg-white/95 dark:bg-[#1b2029]/95 border-b border-slate-200 dark:border-slate-800 sm:sticky sm:top-0 z-30 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
-          <div className="flex items-center gap-2.5 shrink-0">
-            <img
-              src="/assets/aistudio/nk_icone_fundo_preto_redondo_ac7afd34.png"
-              alt="Logo NK"
-              className="w-8 h-8 rounded-full object-cover ring-1 ring-amber-400/40 shrink-0"
-            />
-            <span className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
-              Agenda Técnica
-            </span>
-          </div>
-
-          <nav className="hidden sm:flex items-center gap-6" aria-label="Navegação principal">
-            <button
-              type="button"
-              onClick={() => selectTab('agenda')}
-              className={`min-h-[40px] px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                effectiveTab === 'agenda'
-                  ? 'border-[#1f5fd6] text-[#1f5fd6] dark:border-[#5b9bff] dark:text-[#5b9bff]'
-                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              Agenda
-            </button>
-            <button
-              type="button"
-              onClick={() => selectTab('quotes')}
-              className={`min-h-[40px] px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                effectiveTab === 'quotes'
-                  ? 'border-[#1f5fd6] text-[#1f5fd6] dark:border-[#5b9bff] dark:text-[#5b9bff]'
-                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              Orçamentos
-            </button>
-            <button
-              type="button"
-              onClick={() => selectTab('billing')}
-              className={`min-h-[40px] px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                effectiveTab === 'billing'
-                  ? 'border-[#1f5fd6] text-[#1f5fd6] dark:border-[#5b9bff] dark:text-[#5b9bff]'
-                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              Assinatura
-            </button>
-            <button
-              type="button"
-              onClick={() => selectTab('settings')}
-              className={`min-h-[40px] px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                effectiveTab === 'settings'
-                  ? 'border-[#1f5fd6] text-[#1f5fd6] dark:border-[#5b9bff] dark:text-[#5b9bff]'
-                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              Configurações
-            </button>
-          </nav>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <PWAInstallButton compact />
-          </div>
-        </div>
-      </header>
-
-      <PWAInstallBanner variant="bar" />
-
-      {!profileLoading && trialProfile && !isPaidActive && effectiveTab !== 'billing' && (
-        <div className="bg-[#1f5fd6]/8 dark:bg-[#5b9bff]/10 border-b border-slate-200 dark:border-slate-800">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-xs">
-            <span className="text-slate-700 dark:text-slate-200 truncate">
-              {trialActive
-                ? `Teste grátis de 7 dias: ${trialProfile.trialRemainingDays} ${
-                    trialProfile.trialRemainingDays === 1 ? 'dia restante' : 'dias restantes'
-                  } · Depois R$ 9,80/mês`
-                : 'Período gratuito encerrado · Renove por R$ 9,80/mês'}
-            </span>
-            <button
-              type="button"
-              onClick={() => selectTab('billing')}
-              className="font-semibold text-[#1f5fd6] dark:text-[#5b9bff] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Assinar agora
-            </button>
-          </div>
-        </div>
-      )}
-
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 pb-24 sm:pb-10">
-        {effectiveTab === 'agenda' ? (
+    <>
+      <AppShell
+        user={user}
+        activeSection={effectiveSection}
+        onNavigate={(section) => navigateTo(section)}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((prev) => !prev)}
+        isOnline={isOnline}
+        trialProfile={trialProfile}
+        billing={billing}
+        profileLoading={profileLoading}
+        onSignOut={() => void signOut(auth)}
+      >
+        {effectiveSection === 'home' ? (
+          <DashboardView
+            user={user}
+            company={companyProfile}
+            items={items}
+            clients={clients}
+            quotes={quotes}
+            trialProfile={trialProfile}
+            billing={billing}
+            darkMode={darkMode}
+            onToggleDarkMode={() => setDarkMode((prev) => !prev)}
+            onNavigate={(section) => navigateTo(section)}
+            onNewAppointment={() => {
+              setDashEditingAppointment(null);
+              setDashAppointmentModalOpen(true);
+            }}
+            onOpenAppointment={(item) => {
+              setDashEditingAppointment(item);
+              setDashAppointmentModalOpen(true);
+            }}
+            onNewQuote={() => setDashQuoteModalOpen(true)}
+            onNewClient={() => {
+              setOpenNewClientSignal((n) => n + 1);
+              navigateTo('clients');
+            }}
+          />
+        ) : effectiveSection === 'agenda' ? (
           <AgendaView
             items={items}
             viewMode={agendaViewMode}
@@ -480,18 +442,42 @@ export default function App() {
             onDeleteItem={handleDeleteItem}
             onRestoreItems={handleRestoreItems}
           />
-        ) : effectiveTab === 'quotes' ? (
+        ) : effectiveSection === 'clients' ? (
           <QuotesView
+            forcedSection="clients"
+            openClientFormSignal={openNewClientSignal}
             company={companyProfile}
             clients={clients}
             quotes={quotes}
-            onOpenCompanySettings={() => selectTab('settings', true)}
+            onOpenCompanySettings={() => navigateTo('settings', true)}
             onSaveClient={handleSaveClient}
             onDeleteClient={handleDeleteClient}
             onSaveQuote={handleSaveQuote}
             onDeleteQuote={handleDeleteQuote}
           />
-        ) : effectiveTab === 'billing' ? (
+        ) : effectiveSection === 'quotes' ? (
+          <QuotesView
+            forcedSection="quotes"
+            company={companyProfile}
+            clients={clients}
+            quotes={quotes}
+            onOpenCompanySettings={() => navigateTo('settings', true)}
+            onSaveClient={handleSaveClient}
+            onDeleteClient={handleDeleteClient}
+            onSaveQuote={handleSaveQuote}
+            onDeleteQuote={handleDeleteQuote}
+          />
+        ) : effectiveSection === 'more' ? (
+          <MoreView
+            user={user}
+            darkMode={darkMode}
+            onChangeDarkMode={setDarkMode}
+            trialProfile={trialProfile}
+            billing={billing}
+            onNavigate={(section) => navigateTo(section)}
+            onSignOut={() => signOut(auth)}
+          />
+        ) : effectiveSection === 'billing' ? (
           <BillingView
             user={user}
             trialEndsAt={trialProfile?.trialEndsAt ?? null}
@@ -568,76 +554,37 @@ export default function App() {
             onRestoreItems={handleRestoreItems}
             onSignOut={() => signOut(auth)}
             openedFromQuotes={settingsFromQuotes}
-            onReturnToQuotes={() => selectTab('quotes')}
+            onReturnToQuotes={() => navigateTo('quotes')}
           />
         )}
-      </main>
+      </AppShell>
 
-      {!isOnline && (
-        <div className="fixed bottom-20 sm:bottom-5 left-4 z-40 inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg">
-          <WifiOff className="w-3.5 h-3.5 shrink-0" />
-          <span>Modo offline — dados salvos no aparelho</span>
-        </div>
-      )}
+      <AppointmentModal
+        isOpen={dashAppointmentModalOpen}
+        editingItem={dashEditingAppointment}
+        onClose={() => {
+          setDashAppointmentModalOpen(false);
+          setDashEditingAppointment(null);
+        }}
+        onSave={(saved) => {
+          void handleSaveItem(saved);
+        }}
+        onDelete={(id) => {
+          void handleDeleteItem(id);
+        }}
+      />
 
-      <nav
-        className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
-        aria-label="Navegação inferior"
-      >
-        <div className="grid grid-cols-4 h-16">
-          <button
-            type="button"
-            onClick={() => selectTab('agenda')}
-            className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
-              effectiveTab === 'agenda'
-                ? 'text-[#1f5fd6] dark:text-[#5b9bff]'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            <CalendarDays className="w-5 h-5" />
-            <span>Agenda</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => selectTab('quotes')}
-            className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
-              effectiveTab === 'quotes'
-                ? 'text-[#1f5fd6] dark:text-[#5b9bff]'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            <FileText className="w-5 h-5" />
-            <span>Orçamentos</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => selectTab('billing')}
-            className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
-              effectiveTab === 'billing'
-                ? 'text-[#1f5fd6] dark:text-[#5b9bff]'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            <CreditCard className="w-5 h-5" />
-            <span>Assinatura</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => selectTab('settings')}
-            className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
-              effectiveTab === 'settings'
-                ? 'text-[#1f5fd6] dark:text-[#5b9bff]'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            <Settings className="w-5 h-5" />
-            <span>Ajustes</span>
-          </button>
-        </div>
-      </nav>
-    </div>
+      <QuoteModal
+        isOpen={dashQuoteModalOpen}
+        editingQuote={null}
+        existingQuotes={quotes}
+        clients={clients}
+        company={companyProfile}
+        onClose={() => setDashQuoteModalOpen(false)}
+        onSaveQuote={handleSaveQuote}
+        onDeleteQuote={handleDeleteQuote}
+        onCreateClient={handleSaveClient}
+      />
+    </>
   );
 }

@@ -8,7 +8,6 @@ import {
   Building2,
   CalendarDays,
   Check,
-  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
@@ -20,7 +19,6 @@ import {
   Smartphone,
   Sun,
   Upload,
-  X,
 } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import {
@@ -35,6 +33,7 @@ import {
   parseBackupImport,
 } from '../types/agenda';
 import { compressLogoFileToDataUrl, type CompanyProfile } from '../types/quotes';
+import { Button, FeedbackBanner, PageHeader } from './ui/Primitives';
 
 export type AgendaViewMode = 'list' | 'calendar';
 
@@ -97,7 +96,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Notifications state
   const [notifBusy, setNotifBusy] = useState(false);
   const [notifError, setNotifError] = useState<string | null>(null);
   const [notifStatus, setNotifStatus] = useState<string | null>(null);
@@ -110,7 +108,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return formatTimeValue(pref.hour, pref.minute);
   });
 
-  // Company profile state
   const [companyName, setCompanyName] = useState(company.companyName);
   const [companyDoc, setCompanyDoc] = useState(company.companyDoc);
   const [companyPhone, setCompanyPhone] = useState(company.companyPhone);
@@ -119,7 +116,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [savingCompany, setSavingCompany] = useState(false);
   const [companyError, setCompanyError] = useState<string | null>(null);
 
-  // Backup state
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
@@ -356,70 +352,49 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     e.target.value = '';
   };
 
+  const inputClass =
+    'w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB] dark:focus:ring-[#3B82F6]';
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Configurações
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Personalize notificações, aparência, empresa dos orçamentos e backup dos seus dados.
-          </p>
-        </div>
-
-        {openedFromQuotes && onReturnToQuotes && (
-          <button
-            type="button"
-            onClick={onReturnToQuotes}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-sm font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Voltar para Orçamentos</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Configurações"
+        subtitle="Personalize notificações, aparência, empresa dos orçamentos e backup dos seus dados."
+        action={
+          openedFromQuotes && onReturnToQuotes ? (
+            <Button variant="secondary" onClick={onReturnToQuotes}>
+              <ArrowLeft className="w-4 h-4" />
+              <span>Voltar para Orçamentos</span>
+            </Button>
+          ) : undefined
+        }
+      />
 
       {toastMessage && (
-        <div
-          role="status"
-          className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 px-4 py-3 flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="font-medium">{toastMessage}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToastMessage(null)}
-            aria-label="Fechar aviso"
-            className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 shrink-0 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <FeedbackBanner
+          tone="success"
+          message={toastMessage}
+          onClose={() => setToastMessage(null)}
+        />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Coluna 1: Notificações, Preferências e Backup */}
         <div className="lg:col-span-6 space-y-5">
-          {/* 1. Notificações automáticas no telefone */}
-          <section className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#1f5fd6]/10 dark:bg-[#5b9bff]/15 text-[#1f5fd6] dark:text-[#5b9bff] flex items-center justify-center shrink-0">
-                  {notifActive ? <BellRing className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    Notificações automáticas
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {notifActive
-                      ? `Ativo · Envio automático às ${reminderTime} nos dias com atendimento`
-                      : `Desativado · Avise no telefone automaticamente às ${reminderTime}`}
-                  </p>
-                </div>
+          {/* Notificações automáticas */}
+          <section className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                {notifActive ? <BellRing className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  Notificações automáticas
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {notifActive
+                    ? `Ativo · Envio automático às ${reminderTime} nos dias com atendimento`
+                    : `Desativado · Avise no telefone automaticamente às ${reminderTime}`}
+                </p>
               </div>
             </div>
 
@@ -436,83 +411,76 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={reminderTime}
                 disabled={notifBusy}
                 onChange={(e) => void handleTimeChange(e.target.value)}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6] sm:w-36"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-sm font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB] sm:w-36"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               {!notifActive ? (
-                <button
-                  type="button"
-                  onClick={handleEnableNotif}
-                  disabled={notifBusy}
-                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1f5fd6] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#1950b8] transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  <BellRing className="w-4 h-4 shrink-0" />
+                <Button onClick={handleEnableNotif} disabled={notifBusy}>
+                  <BellRing className="w-4 h-4" />
                   <span>{notifBusy ? 'Ativando...' : 'Ativar notificações automáticas'}</span>
-                </button>
+                </Button>
               ) : (
                 <>
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
                     onClick={handleTestNotif}
                     disabled={notifBusy}
-                    className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#1f5fd6] text-[#1f5fd6] dark:text-[#5b9bff] dark:border-[#5b9bff] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#1f5fd6]/5 transition-colors disabled:opacity-50 cursor-pointer"
                   >
-                    <Send className="w-4 h-4 shrink-0" />
+                    <Send className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
                     <span>{notifBusy ? 'Enviando...' : 'Testar envio agora'}</span>
-                  </button>
+                  </Button>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
                     onClick={handleDisableNotif}
                     disabled={notifBusy}
-                    className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-50 cursor-pointer"
                   >
-                    <BellOff className="w-4 h-4 shrink-0" />
+                    <BellOff className="w-4 h-4" />
                     <span>Desativar</span>
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
 
             {notifError && (
-              <p className="text-xs font-medium text-rose-600 dark:text-rose-400 leading-relaxed">
+              <p className="text-xs font-medium text-[#DC2626] dark:text-rose-400 leading-relaxed">
                 {notifError}
               </p>
             )}
 
             {notifStatus && (
-              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400 leading-relaxed">
+              <p className="text-xs font-medium text-[#16A34A] dark:text-emerald-400 leading-relaxed">
                 {notifStatus}
               </p>
             )}
 
             {ntfyActive && notificationSettings?.ntfyTopic ? (
-              <div className="rounded-xl bg-[#f5f6f8] dark:bg-[#14171c] border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+              <div className="rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] p-4 space-y-3">
                 <div>
-                  <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <p className="text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Canal direto sem bloqueio ativo
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                     Para receber na tela bloqueada sem depender do navegador, instale o app gratuito{' '}
                     <span className="font-semibold text-slate-700 dark:text-slate-200">ntfy</span> no
-                    celular e adicione seu canal exclusivo abaixo (só precisa fazer 1 vez):
+                    celular e adicione seu canal exclusivo abaixo:
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <code className="px-3 py-2 rounded-lg bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-200 select-all">
+                  <code className="px-3 py-2 rounded-lg bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] text-xs font-mono text-[#0F172A] dark:text-[#F1F5F9] select-all break-all">
                     {notificationSettings.ntfyTopic}
                   </code>
                   <button
                     type="button"
                     onClick={() => void handleCopyTopic(notificationSettings.ntfyTopic!)}
-                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-white dark:bg-[#172438] text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] cursor-pointer"
                   >
                     {copiedTopic ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-[#16A34A]" />
                         <span>Copiado</span>
                       </>
                     ) : (
@@ -529,7 +497,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     href={`https://ntfy.sh/${encodeURIComponent(notificationSettings.ntfyTopic)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#1f5fd6] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#1950b8] transition-colors"
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#1D4ED8] transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Abrir canal ntfy</span>
@@ -539,7 +507,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       type="button"
                       onClick={handleTestDirectPhone}
                       disabled={notifBusy}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                      className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-white dark:bg-[#172438] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Testar canal ntfy</span>
@@ -548,7 +516,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="pt-1 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="pt-2 border-t border-[#DCE4F0]/70 dark:border-[#24354F] flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Prefere envio direto sem depender do navegador?
                 </p>
@@ -556,7 +524,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   onClick={handleEnableDirectPhone}
                   disabled={notifBusy}
-                  className="text-xs font-semibold text-[#1f5fd6] dark:text-[#5b9bff] hover:underline cursor-pointer disabled:opacity-50"
+                  className="min-h-[36px] text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer disabled:opacity-50"
                 >
                   Ativar canal direto (ntfy)
                 </button>
@@ -564,10 +532,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
           </section>
 
-          {/* 2. Aparência e Agenda */}
-          <section className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+          {/* Aparência e Agenda */}
+          <section className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Aparência e Agenda
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -580,48 +548,48 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
                   Tema do aplicativo
                 </span>
-                <div className="inline-flex items-center p-1 rounded-xl bg-[#f5f6f8] dark:bg-[#14171c] border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+                <div className="inline-flex items-center p-1 rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] self-start sm:self-auto">
                   <button
                     type="button"
                     onClick={() => onChangeDarkMode(false)}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                       !darkMode
-                        ? 'bg-white dark:bg-[#1b2029] text-slate-900 dark:text-slate-100 shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                        ? 'bg-white dark:bg-[#172438] text-[#0F172A] dark:text-[#F1F5F9] shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                     }`}
                   >
-                    <Sun className="w-3.5 h-3.5" />
+                    <Sun className="w-3.5 h-3.5 text-[#D97706]" />
                     <span>Claro</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onChangeDarkMode(true)}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                       darkMode
-                        ? 'bg-white dark:bg-[#1b2029] text-[#5b9bff] shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                        ? 'bg-white dark:bg-[#172438] text-[#60A5FA] shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                     }`}
                   >
-                    <Moon className="w-3.5 h-3.5" />
+                    <Moon className="w-3.5 h-3.5 text-[#3B82F6]" />
                     <span>Escuro</span>
                   </button>
                 </div>
               </div>
 
-              <div className="h-px bg-slate-100 dark:bg-slate-800" />
+              <div className="h-px bg-[#DCE4F0]/70 dark:bg-[#24354F]" />
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
                   Visualização da agenda
                 </span>
-                <div className="inline-flex items-center p-1 rounded-xl bg-[#f5f6f8] dark:bg-[#14171c] border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+                <div className="inline-flex items-center p-1 rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] self-start sm:self-auto">
                   <button
                     type="button"
                     onClick={() => onChangeAgendaViewMode('list')}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                       agendaViewMode === 'list'
-                        ? 'bg-white dark:bg-[#1b2029] text-slate-900 dark:text-slate-100 shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                        ? 'bg-white dark:bg-[#172438] text-[#0F172A] dark:text-[#F1F5F9] shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                     }`}
                   >
                     <LayoutList className="w-3.5 h-3.5" />
@@ -630,10 +598,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeAgendaViewMode('calendar')}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                       agendaViewMode === 'calendar'
-                        ? 'bg-white dark:bg-[#1b2029] text-[#1f5fd6] dark:text-[#5b9bff] shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                        ? 'bg-white dark:bg-[#172438] text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                     }`}
                   >
                     <CalendarDays className="w-3.5 h-3.5" />
@@ -644,10 +612,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </section>
 
-          {/* 3. Dados e Backup */}
-          <section className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+          {/* Dados e Backup */}
+          <section className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Backup e restauração
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -666,39 +634,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={handleExportBackup}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#14171c] text-slate-700 dark:text-slate-200 text-sm font-medium inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
+              <Button variant="secondary" onClick={handleExportBackup}>
                 <Download className="w-4 h-4" />
                 <span>Exportar backup</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#14171c] text-slate-700 dark:text-slate-200 text-sm font-medium inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
+              </Button>
+              <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
                 <Upload className="w-4 h-4" />
                 <span>Restaurar backup</span>
-              </button>
+              </Button>
             </div>
 
             {backupNotice && (
-              <p className="text-xs font-medium text-[#1f5fd6] dark:text-[#5b9bff]">{backupNotice}</p>
+              <p className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA]">{backupNotice}</p>
             )}
           </section>
         </div>
 
-        {/* Coluna 2: Minha Empresa e Conta / App */}
         <div className="lg:col-span-6 space-y-5">
-          {/* 4. Dados fixos da Empresa (para Orçamentos PDF) */}
+          {/* Empresa para Orçamentos PDF */}
           <section
             ref={companySectionRef}
-            className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4"
+            className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-4"
           >
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Empresa para orçamentos em PDF
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -708,7 +667,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <form onSubmit={handleSaveCompanyForm} className="space-y-4">
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <div className="w-20 h-20 rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-20 h-20 rounded-2xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] flex items-center justify-center overflow-hidden shrink-0">
                   {logoDataUrl ? (
                     <img
                       src={logoDataUrl}
@@ -732,7 +691,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => logoInputRef.current?.click()}
-                      className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#14171c] text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                      className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] cursor-pointer"
                     >
                       <ImagePlus className="w-4 h-4" />
                       <span>{logoDataUrl ? 'Trocar logo' : 'Enviar logo'}</span>
@@ -740,7 +699,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <button
                       type="button"
                       onClick={handleUseNkLogo}
-                      className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#14171c] text-xs font-medium text-[#1f5fd6] dark:text-[#5b9bff] hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                      className="min-h-[40px] px-3 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] cursor-pointer"
                     >
                       Usar logo NK
                     </button>
@@ -748,7 +707,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setLogoDataUrl('')}
-                        className="min-h-[40px] px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                        className="min-h-[40px] px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-xs font-medium text-[#DC2626] dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
                       >
                         Remover
                       </button>
@@ -757,9 +716,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 gap-3.5">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                     Nome da empresa
                   </label>
                   <input
@@ -767,12 +726,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="Ex: NK Segurança Eletrônica"
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                     CPF ou CNPJ (opcional)
                   </label>
                   <input
@@ -780,14 +739,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={companyDoc}
                     onChange={(e) => setCompanyDoc(e.target.value)}
                     placeholder="00.000.000/0001-00"
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-sm font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                    className={`${inputClass} font-mono`}
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                     Telefone / WhatsApp
                   </label>
                   <input
@@ -795,12 +752,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={companyPhone}
                     onChange={(e) => setCompanyPhone(e.target.value)}
                     placeholder="(00) 00000-0000"
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                     Endereço completo
                   </label>
                   <input
@@ -808,35 +765,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={companyAddress}
                     onChange={(e) => setCompanyAddress(e.target.value)}
                     placeholder="Rua, número, bairro, cidade - UF"
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               {companyError && (
-                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{companyError}</p>
+                <p className="text-xs font-medium text-[#DC2626] dark:text-rose-400">{companyError}</p>
               )}
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="submit"
-                  disabled={savingCompany}
-                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#1f5fd6] text-white text-sm font-semibold hover:bg-[#1950b8] transition-colors disabled:opacity-50 cursor-pointer"
-                >
+              <div className="pt-1">
+                <Button type="submit" disabled={savingCompany} fullWidth>
                   {savingCompany
                     ? 'Salvando...'
                     : openedFromQuotes
                     ? 'Salvar e voltar para Orçamentos'
                     : 'Salvar dados da empresa'}
-                </button>
+                </Button>
               </div>
             </form>
           </section>
 
-          {/* 5. Aplicativo e Conta */}
-          <section className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+          {/* Aplicativo e Conta */}
+          <section className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Aplicativo e conta
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -847,20 +800,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex flex-wrap items-center gap-2.5">
               {!isInstalled && (
                 isInstallable ? (
-                  <button
-                    type="button"
-                    onClick={() => void install()}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#1f5fd6] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#1950b8] transition-colors cursor-pointer"
-                  >
-                    <Smartphone className="w-4 h-4 shrink-0" />
+                  <Button onClick={() => void install()}>
+                    <Smartphone className="w-4 h-4" />
                     <span>Instalar aplicativo</span>
-                  </button>
+                  </Button>
                 ) : isInIframe ? (
                   <a
                     href={typeof window !== 'undefined' ? window.location.href : '/'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] px-4 py-2 rounded-xl border border-[#1f5fd6] text-[#1f5fd6] dark:text-[#5b9bff] dark:border-[#5b9bff] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#1f5fd6]/5 transition-colors"
+                    className="min-h-[44px] px-4 py-2 rounded-xl border border-[#2563EB] text-[#2563EB] dark:text-[#60A5FA] dark:border-[#3B82F6] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#2563EB]/5 transition-colors"
                   >
                     <ExternalLink className="w-4 h-4 shrink-0" />
                     <span>Abrir para instalar no celular</span>
@@ -868,14 +817,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 ) : null
               )}
 
-              <button
-                type="button"
-                onClick={() => void onSignOut()}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-400 text-sm font-medium inline-flex items-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
-              >
-                <LogOut className="w-4 h-4 shrink-0" />
+              <Button variant="danger" onClick={() => void onSignOut()}>
+                <LogOut className="w-4 h-4" />
                 <span>Sair da conta</span>
-              </button>
+              </Button>
             </div>
           </section>
         </div>

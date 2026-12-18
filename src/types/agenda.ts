@@ -17,30 +17,35 @@ export const STATUS_OPTIONS: ReadonlyArray<{
   label: string;
   activeClass: string;
   buttonClass: string;
+  textClass: string;
 }> = [
   {
     key: 'pendente',
     label: 'Pendente',
-    activeClass: 'bg-amber-600 text-white border-amber-600',
-    buttonClass: 'bg-amber-600 hover:bg-amber-700 text-white',
+    activeClass: 'bg-[#D97706] text-white border-[#D97706]',
+    buttonClass: 'bg-[#D97706] hover:bg-[#B45309] text-white',
+    textClass: 'text-[#D97706] dark:text-amber-400',
   },
   {
     key: 'agendado',
     label: 'Agendado',
-    activeClass: 'bg-[#1f5fd6] text-white border-[#1f5fd6]',
-    buttonClass: 'bg-[#1f5fd6] hover:bg-[#1950b8] text-white',
+    activeClass: 'bg-[#2563EB] text-white border-[#2563EB]',
+    buttonClass: 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white',
+    textClass: 'text-[#2563EB] dark:text-[#3B82F6]',
   },
   {
     key: 'concluido',
     label: 'Concluído',
-    activeClass: 'bg-emerald-600 text-white border-emerald-600',
-    buttonClass: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+    activeClass: 'bg-[#16A34A] text-white border-[#16A34A]',
+    buttonClass: 'bg-[#16A34A] hover:bg-[#15803D] text-white',
+    textClass: 'text-[#16A34A] dark:text-emerald-400',
   },
   {
     key: 'cancelado',
     label: 'Cancelado',
-    activeClass: 'bg-rose-600 text-white border-rose-600',
-    buttonClass: 'bg-rose-600 hover:bg-rose-700 text-white',
+    activeClass: 'bg-[#DC2626] text-white border-[#DC2626]',
+    buttonClass: 'bg-[#DC2626] hover:bg-[#B91C1C] text-white',
+    textClass: 'text-[#DC2626] dark:text-rose-400',
   },
 ];
 

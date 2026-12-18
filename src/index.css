@@ -1,15 +1,65 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --at-primary: #2563eb;
+  --at-primary-hover: #1d4ed8;
+  --at-accent: #3b82f6;
+  --at-bg: #f4f7fb;
+  --at-surface: #ffffff;
+  --at-surface-subtle: #eef3fa;
+  --at-border: #dce4f0;
+  --at-border-subtle: #e9eff7;
+  --at-text: #0f172a;
+  --at-text-muted: #475569;
+  --at-text-subtle: #64748b;
+  --at-success: #16a34a;
+  --at-warning: #d97706;
+  --at-error: #dc2626;
+  --at-radius-sm: 0.625rem;
+  --at-radius-md: 0.875rem;
+  --at-radius-lg: 1rem;
+  --at-radius-xl: 1.25rem;
+}
+
+.dark {
+  --at-primary: #3b82f6;
+  --at-primary-hover: #2563eb;
+  --at-accent: #60a5fa;
+  --at-bg: #0b1220;
+  --at-surface: #172438;
+  --at-surface-subtle: #111b2c;
+  --at-border: #24354f;
+  --at-border-subtle: #1e2d45;
+  --at-text: #f1f5f9;
+  --at-text-muted: #cbd5e1;
+  --at-text-subtle: #94a3b8;
+  --at-success: #22c55e;
+  --at-warning: #f59e0b;
+  --at-error: #ef4444;
+}
+
 @layer base {
   html {
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
+    background-color: var(--at-bg);
+    color: var(--at-text);
+  }
+
+  body {
+    background-color: var(--at-bg);
+    color: var(--at-text);
+    overflow-x: hidden;
   }
 
   .font-mono {
     font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .pb-safe {

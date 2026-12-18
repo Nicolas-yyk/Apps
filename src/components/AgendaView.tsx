@@ -2,14 +2,12 @@ import React, { useMemo, useState } from 'react';
 import {
   CalendarDays,
   CalendarPlus,
-  CheckCircle2,
   LayoutList,
   MapPin,
   MessageCircle,
   Pencil,
   RefreshCw,
   Search,
-  X,
 } from 'lucide-react';
 import {
   Appointment,
@@ -25,6 +23,13 @@ import {
 } from '../types/agenda';
 import { AppointmentModal } from './AppointmentModal';
 import { type AgendaViewMode } from './SettingsView';
+import {
+  Button,
+  Card,
+  EmptyState,
+  FeedbackBanner,
+  PageHeader,
+} from './ui/Primitives';
 import { WeekCalendarView } from './WeekCalendarView';
 
 interface AgendaViewProps {
@@ -171,27 +176,27 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
 
   return (
     <div className="space-y-5">
-      <section className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar cliente, endereço ou serviço"
-              className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f5f6f8] dark:bg-[#14171c] text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#1f5fd6]"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleOpenNew()}
-            className="min-h-[44px] px-5 py-2 rounded-xl bg-[#1f5fd6] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1950b8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
+      <PageHeader
+        title="Agenda"
+        subtitle="Organize visitas técnicas, manutenções e instalações."
+        action={
+          <Button onClick={() => handleOpenNew()}>
             <CalendarPlus className="w-4 h-4" />
             <span>Novo atendimento</span>
-          </button>
+          </Button>
+        }
+      />
+
+      <Card className="p-4 sm:p-5 space-y-4">
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar cliente, endereço ou serviço"
+            className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-[#0F172A] dark:text-[#F1F5F9] text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] dark:focus:ring-[#3B82F6]"
+          />
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -201,8 +206,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
               onClick={() => setFilter('todos')}
               className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 filter === 'todos'
-                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
-                  : 'bg-white dark:bg-[#14171c] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#0F172A] text-white border-[#0F172A] dark:bg-[#F1F5F9] dark:text-[#0B1220] dark:border-[#F1F5F9]'
+                  : 'bg-white dark:bg-[#0B1220] text-slate-700 dark:text-slate-300 border-[#DCE4F0] dark:border-[#24354F] hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49]'
               }`}
             >
               Todos <span className="font-mono tabular-nums ml-1">({counts.todos})</span>
@@ -218,7 +223,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                   className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? opt.activeClass
-                      : 'bg-white dark:bg-[#14171c] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      : 'bg-white dark:bg-[#0B1220] text-slate-700 dark:text-slate-300 border-[#DCE4F0] dark:border-[#24354F] hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49]'
                   }`}
                 >
                   {opt.label}{' '}
@@ -229,17 +234,17 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
           </div>
 
           <div
-            className="inline-flex items-center p-1 rounded-xl bg-[#f5f6f8] dark:bg-[#14171c] border border-slate-200 dark:border-slate-800 shrink-0 self-start sm:self-auto"
+            className="inline-flex items-center p-1 rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] shrink-0 self-start sm:self-auto"
             role="group"
             aria-label="Alternar layout de visualização"
           >
             <button
               type="button"
               onClick={() => onChangeViewMode('list')}
-              className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-white dark:bg-[#1b2029] text-slate-900 dark:text-slate-100 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  ? 'bg-white dark:bg-[#172438] text-[#0F172A] dark:text-[#F1F5F9] shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <LayoutList className="w-3.5 h-3.5 shrink-0" />
@@ -248,10 +253,10 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
             <button
               type="button"
               onClick={() => onChangeViewMode('calendar')}
-              className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 viewMode === 'calendar'
-                  ? 'bg-white dark:bg-[#1b2029] text-[#1f5fd6] dark:text-[#5b9bff] shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  ? 'bg-white dark:bg-[#172438] text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <CalendarDays className="w-3.5 h-3.5 shrink-0" />
@@ -259,26 +264,14 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
             </button>
           </div>
         </div>
-      </section>
+      </Card>
 
       {toastMessage && (
-        <div
-          role="status"
-          className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 px-4 py-3 flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="font-medium">{toastMessage}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToastMessage(null)}
-            aria-label="Fechar aviso"
-            className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 shrink-0 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <FeedbackBanner
+          tone="success"
+          message={toastMessage}
+          onClose={() => setToastMessage(null)}
+        />
       )}
 
       {viewMode === 'calendar' ? (
@@ -289,32 +282,24 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
           onNewForDate={(dateIso) => handleOpenNew(dateIso)}
         />
       ) : groupedDays.length === 0 ? (
-        <div className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 px-6 py-12 text-center">
-          <p className="text-base font-semibold text-slate-800 dark:text-slate-200">
-            Nenhum atendimento encontrado
-          </p>
-          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-            Cadastre um novo atendimento técnico ou ajuste os filtros acima.
-          </p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => handleOpenNew()}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#1f5fd6] text-white text-sm font-semibold hover:bg-[#1950b8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              + Novo atendimento
-            </button>
-            {items.length === 0 && (
-              <button
-                type="button"
-                onClick={handleLoadSamples}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Carregar 3 exemplos
-              </button>
-            )}
-          </div>
-        </div>
+        <EmptyState
+          icon={<CalendarDays className="w-5 h-5" />}
+          title="Nenhum atendimento encontrado"
+          description="Cadastre um novo atendimento técnico ou ajuste os filtros acima."
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <Button onClick={() => handleOpenNew()}>
+                <CalendarPlus className="w-4 h-4" />
+                <span>Novo atendimento</span>
+              </Button>
+              {items.length === 0 && (
+                <Button variant="secondary" onClick={handleLoadSamples}>
+                  Carregar 3 exemplos
+                </Button>
+              )}
+            </div>
+          }
+        />
       ) : (
         <div className="space-y-6">
           {groupedDays.map((group) => (
@@ -332,21 +317,21 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                   return (
                     <article
                       key={item.id}
-                      className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3.5"
+                      className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-4 flex flex-col justify-between gap-3.5"
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-start justify-between gap-3">
-                          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+                          <h3 className="text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
                             {item.nome}
                           </h3>
                           {item.hora && (
-                            <span className="font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-100 shrink-0">
+                            <span className="font-mono tabular-nums text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] shrink-0">
                               {item.hora}
                             </span>
                           )}
                         </div>
 
-                        <p className="text-sm text-slate-600 dark:text-slate-400">
+                        <p className="text-sm text-slate-600 dark:text-slate-300">
                           <span>{item.srv}</span>
                           {item.end && (
                             <>
@@ -363,7 +348,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 flex-wrap pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                      <div className="flex items-center gap-2 flex-wrap pt-2.5 border-t border-[#DCE4F0]/70 dark:border-[#24354F]">
                         <button
                           type="button"
                           onClick={() => handleCycleStatus(item)}
@@ -379,7 +364,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                             href={waUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors whitespace-nowrap shrink-0"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                             <span>WhatsApp</span>
@@ -391,7 +376,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                             href={mapsUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors whitespace-nowrap shrink-0"
                           >
                             <MapPin className="w-3.5 h-3.5" />
                             <span>Mapa</span>
@@ -401,7 +386,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(item)}
-                          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 ml-auto cursor-pointer"
+                          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors whitespace-nowrap shrink-0 ml-auto cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                           <span>Editar</span>
@@ -424,7 +409,9 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
         onSave={(saved) => {
           onSaveItem(saved);
           setToastMessage(
-            editingItem ? `Atendimento de ${saved.nome} atualizado.` : `Atendimento de ${saved.nome} agendado.`
+            editingItem
+              ? `Atendimento de ${saved.nome} atualizado.`
+              : `Atendimento de ${saved.nome} agendado.`
           );
         }}
         onDelete={(id) => {

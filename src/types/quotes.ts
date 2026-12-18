@@ -44,26 +44,31 @@ export const QUOTE_STATUS_OPTIONS: ReadonlyArray<{
   key: QuoteStatus;
   label: string;
   badgeClass: string;
+  textClass: string;
 }> = [
   {
     key: 'rascunho',
     label: 'Rascunho',
     badgeClass: 'bg-slate-600 text-white',
+    textClass: 'text-slate-600 dark:text-slate-300',
   },
   {
     key: 'enviado',
     label: 'Enviado',
-    badgeClass: 'bg-[#1f5fd6] text-white',
+    badgeClass: 'bg-[#2563EB] text-white',
+    textClass: 'text-[#2563EB] dark:text-[#3B82F6]',
   },
   {
     key: 'aprovado',
     label: 'Aprovado',
-    badgeClass: 'bg-emerald-600 text-white',
+    badgeClass: 'bg-[#16A34A] text-white',
+    textClass: 'text-[#16A34A] dark:text-emerald-400',
   },
   {
     key: 'recusado',
     label: 'Recusado',
-    badgeClass: 'bg-rose-600 text-white',
+    badgeClass: 'bg-[#DC2626] text-white',
+    textClass: 'text-[#DC2626] dark:text-rose-400',
   },
 ];
 

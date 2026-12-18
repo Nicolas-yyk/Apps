@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
+import { Button, FeedbackBanner, PageHeader } from './ui/Primitives';
 
 export interface BillingStatusData {
   gatewayConfigured: boolean;
@@ -202,42 +203,41 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   return (
     <div className="space-y-6">
+      <PageHeader
+        title="Assinatura"
+        subtitle="Gerencie seu período gratuito e assinatura mensal do Agenda Técnica."
+      />
+
       {!trialActive && !isPaidActive && (
-        <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 p-4 sm:p-5">
-          <h2 className="text-base font-bold text-amber-900 dark:text-amber-200">
-            Seu período gratuito de 7 dias terminou
-          </h2>
-          <p className="mt-1 text-sm text-amber-800 dark:text-amber-300">
-            Ative a assinatura mensal de <strong>R$ 9,80</strong> via Cartão ou Pix para continuar
-            acessando sua agenda técnica e sincronização na nuvem.
-          </p>
-        </div>
+        <FeedbackBanner
+          tone="warning"
+          message="Seu período gratuito de 7 dias terminou. Ative a assinatura mensal de R$ 9,80 via Cartão ou Pix para continuar acessando."
+        />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Status atual da conta e do teste */}
-        <section className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <section className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#1f5fd6]/10 dark:bg-[#5b9bff]/15 text-[#1f5fd6] dark:text-[#5b9bff] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Plano Agenda Técnica
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   {user.email}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#f5f6f8] dark:bg-[#14171c] border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+            <div className="rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] p-4 space-y-3">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Valor mensal
                 </span>
-                <span className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                <span className="text-2xl font-bold font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]">
                   R$ 9,80
                   <span className="text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
                     /mês
@@ -245,11 +245,11 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 </span>
               </div>
 
-              <div className="h-px bg-slate-200 dark:bg-slate-800" />
+              <div className="h-px bg-[#DCE4F0] dark:bg-[#24354F]" />
 
               {isPaidActive ? (
                 <div className="space-y-1.5 text-sm">
-                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-semibold">
+                  <div className="flex items-center gap-2 text-[#16A34A] dark:text-emerald-400 font-semibold">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>Assinatura ativa</span>
                   </div>
@@ -258,17 +258,19 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     Renovação automática: {billing?.autoRenew ? 'Ativada' : 'Desativada'}
                   </p>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
-                    Próximo vencimento: <span className="font-mono">{formatDate(billing?.currentPeriodEnd || null)}</span>
+                    Próximo vencimento:{' '}
+                    <span className="font-mono">{formatDate(billing?.currentPeriodEnd || null)}</span>
                   </p>
                 </div>
               ) : trialActive ? (
                 <div className="space-y-1.5 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[#1f5fd6] dark:text-[#5b9bff]">
+                    <span className="font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                       Teste gratuito ativo
                     </span>
-                    <span className="font-mono tabular-nums text-xs font-semibold text-slate-800 dark:text-slate-200">
-                      {trialRemainingDays} {trialRemainingDays === 1 ? 'dia restante' : 'dias restantes'}
+                    <span className="font-mono tabular-nums text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                      {trialRemainingDays}{' '}
+                      {trialRemainingDays === 1 ? 'dia restante' : 'dias restantes'}
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -277,7 +279,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   </p>
                 </div>
               ) : (
-                <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                <p className="text-xs font-semibold text-[#DC2626] dark:text-rose-400">
                   Período de 7 dias encerrado. Escolha Cartão ou Pix ao lado para reativar.
                 </p>
               )}
@@ -286,27 +288,26 @@ export const BillingView: React.FC<BillingViewProps> = ({
             <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
               <li>• Backup na nuvem por conta Google ou e-mail/senha</li>
               <li>• Agenda completa de portões, cercas, câmeras, alarme e interfone</li>
-              <li>• Links diretos de WhatsApp e rota no Google Maps</li>
+              <li>• Orçamentos em PDF e envio direto por WhatsApp e Google Maps</li>
               <li>• Aplicativo instalável no celular com suporte offline</li>
             </ul>
           </div>
 
           {isPaidActive && billing?.autoRenew && (
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              fullWidth
               onClick={handleCancelAutoRenew}
               disabled={loading}
-              className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-400 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors disabled:opacity-50 cursor-pointer"
             >
               Cancelar renovação automática
-            </button>
+            </Button>
           )}
         </section>
 
-        {/* Escolha entre Cartão (recorrente) ou Pix */}
-        <section className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+        <section className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-5">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Assinar por R$ 9,80/mês com renovação automática
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -314,7 +315,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#f5f6f8] dark:bg-[#14171c] border border-slate-200 dark:border-slate-800">
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F]">
             <button
               type="button"
               onClick={() => {
@@ -324,8 +325,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
               }}
               className={`min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 methodTab === 'card'
-                  ? 'bg-white dark:bg-[#1b2029] text-[#1f5fd6] dark:text-[#5b9bff] shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  ? 'bg-white dark:bg-[#172438] text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <CreditCard className="w-4 h-4 shrink-0" />
@@ -341,8 +342,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
               }}
               className={`min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 methodTab === 'pix'
-                  ? 'bg-white dark:bg-[#1b2029] text-[#1f5fd6] dark:text-[#5b9bff] shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  ? 'bg-white dark:bg-[#172438] text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <QrCode className="w-4 h-4 shrink-0" />
@@ -351,8 +352,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
           </div>
 
           {!gatewayConfigured && (
-            <div className="rounded-xl bg-[#f5f6f8] dark:bg-[#14171c] border border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
-              <p className="font-semibold text-slate-800 dark:text-slate-100">
+            <div className="rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] p-4 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+              <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Pagamentos online em ativação
               </p>
               <p>
@@ -370,26 +371,26 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 passam pelo servidor do app).
               </p>
 
-              <button
-                type="button"
+              <Button
+                fullWidth
                 onClick={handleStartCardSubscription}
                 disabled={loading || !gatewayConfigured}
-                className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#1f5fd6] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1950b8] transition-colors disabled:opacity-50 cursor-pointer"
+                className="min-h-[48px]"
               >
                 <CreditCard className="w-4 h-4" />
                 <span>
                   {loading
                     ? 'Gerando assinatura...'
-                    : 'Ativar renovação automática no cartão (R$ 9,80/mês)'}
+                    : 'Ativar renovação no cartão (R$ 9,80/mês)'}
                 </span>
-              </button>
+              </Button>
 
               {cardCheckoutUrl && (
                 <a
                   href={cardCheckoutUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-[#1f5fd6] text-[#1f5fd6] dark:text-[#5b9bff] dark:border-[#5b9bff] text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1f5fd6]/5 transition-colors"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-[#2563EB] text-[#2563EB] dark:text-[#60A5FA] dark:border-[#3B82F6] text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#2563EB]/5 transition-colors"
                 >
                   <span>Abrir checkout seguro do Cartão</span>
                   <ExternalLink className="w-4 h-4" />
@@ -408,31 +409,29 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   type="checkbox"
                   checked={pixAutoRenew}
                   onChange={(e) => setPixAutoRenew(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-300 text-[#1f5fd6] focus:ring-[#1f5fd6]"
+                  className="w-4 h-4 rounded border-[#DCE4F0] text-[#2563EB] focus:ring-[#2563EB]"
                 />
                 <span>Ativar renovação automática mensal (cobrança Pix todo mês)</span>
               </label>
 
               {!pixData ? (
-                <button
-                  type="button"
+                <Button
+                  fullWidth
                   onClick={handleGeneratePix}
                   disabled={loading || !gatewayConfigured}
-                  className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#1f5fd6] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1950b8] transition-colors disabled:opacity-50 cursor-pointer"
+                  className="min-h-[48px]"
                 >
                   <QrCode className="w-4 h-4" />
-                  <span>
-                    {loading ? 'Gerando Pix...' : 'Gerar QR Code Pix (R$ 9,80)'}
-                  </span>
-                </button>
+                  <span>{loading ? 'Gerando Pix...' : 'Gerar QR Code Pix (R$ 9,80)'}</span>
+                </Button>
               ) : (
-                <div className="rounded-xl bg-[#f5f6f8] dark:bg-[#14171c] border border-slate-200 dark:border-slate-800 p-4 space-y-4">
+                <div className="rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] p-4 space-y-4">
                   {pixData.qrCodeBase64 && (
                     <div className="flex justify-center">
                       <img
                         src={`data:image/png;base64,${pixData.qrCodeBase64}`}
                         alt="QR Code Pix R$ 9,80"
-                        className="w-44 h-44 rounded-xl bg-white p-2 border border-slate-200"
+                        className="w-44 h-44 rounded-xl bg-white p-2 border border-[#DCE4F0]"
                       />
                     </div>
                   )}
@@ -446,12 +445,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         type="text"
                         readOnly
                         value={pixData.qrCode}
-                        className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-xs font-mono text-slate-800 dark:text-slate-200"
+                        className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-white dark:bg-[#172438] text-xs font-mono text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                       <button
                         type="button"
                         onClick={handleCopyPix}
-                        className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                        className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-white dark:bg-[#172438] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] cursor-pointer"
                       >
                         {copiedPix ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                         <span>{copiedPix ? 'Copiado' : 'Copiar'}</span>
@@ -463,7 +462,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     type="button"
                     onClick={handleCheckPix}
                     disabled={loading}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-emerald-700 transition-colors disabled:opacity-50 cursor-pointer"
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#16A34A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-emerald-700 transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <RefreshCw className="w-4 h-4" />
                     <span>{loading ? 'Verificando...' : 'Já paguei, confirmar Pix'}</span>
@@ -474,10 +473,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
           )}
 
           {error && (
-            <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>
+            <p className="text-xs font-medium text-[#DC2626] dark:text-rose-400">{error}</p>
           )}
           {info && (
-            <p className="text-xs font-medium text-[#1f5fd6] dark:text-[#5b9bff]">{info}</p>
+            <p className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA]">{info}</p>
           )}
         </section>
       </div>

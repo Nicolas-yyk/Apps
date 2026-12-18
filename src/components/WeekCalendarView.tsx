@@ -130,13 +130,12 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Navegação da semana */}
-      <div className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Visualização semanal
           </p>
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 capitalize">
+          <h2 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] capitalize">
             {weekRangeLabel}
           </h2>
         </div>
@@ -146,7 +145,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
             type="button"
             onClick={() => handleShiftWeek(-7)}
             aria-label="Semana anterior"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#14171c] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -154,7 +153,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
           <button
             type="button"
             onClick={handleGoToday}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#14171c] text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-[#0F172A] dark:text-[#F1F5F9] text-xs sm:text-sm font-medium hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Hoje
           </button>
@@ -163,7 +162,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
             type="button"
             onClick={() => handleShiftWeek(7)}
             aria-label="Próxima semana"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#14171c] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -177,24 +176,24 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
           return (
             <div
               key={day.iso}
-              className={`rounded-2xl bg-white dark:bg-[#1b2029] border p-3 flex flex-col gap-2.5 min-h-[340px] ${
+              className={`rounded-2xl bg-white dark:bg-[#172438] border p-3 flex flex-col gap-2.5 min-h-[340px] ${
                 day.isToday
-                  ? 'border-[#1f5fd6] dark:border-[#5b9bff]'
-                  : 'border-slate-200 dark:border-slate-800'
+                  ? 'border-[#2563EB] dark:border-[#3B82F6]'
+                  : 'border-[#DCE4F0] dark:border-[#24354F]'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DCE4F0]/70 dark:border-[#24354F]">
                 <div>
                   <p
                     className={`text-xs font-medium ${
                       day.isToday
-                        ? 'text-[#1f5fd6] dark:text-[#5b9bff]'
+                        ? 'text-[#2563EB] dark:text-[#60A5FA]'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {day.weekdayShort}
                   </p>
-                  <p className="text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 leading-tight">
+                  <p className="text-lg font-bold font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
                     {day.dayNumber}
                   </p>
                 </div>
@@ -204,7 +203,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
                   onClick={() => onNewForDate(day.iso)}
                   aria-label={`Novo atendimento em ${day.iso}`}
                   title="Novo atendimento neste dia"
-                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl border border-[#DCE4F0] dark:border-[#24354F] text-slate-600 dark:text-slate-300 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -221,10 +220,10 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
                     return (
                       <div
                         key={item.id}
-                        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#f5f6f8] dark:bg-[#14171c] p-2.5 space-y-1.5"
+                        className="rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] p-2.5 space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="font-mono tabular-nums text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          <span className="font-mono tabular-nums text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                             {item.hora || '--:--'}
                           </span>
                           <button
@@ -242,7 +241,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
                           onClick={() => onEditItem(item)}
                           className="w-full text-left space-y-0.5 cursor-pointer group"
                         >
-                          <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#1f5fd6] dark:group-hover:text-[#5b9bff] line-clamp-2">
+                          <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] line-clamp-2">
                             {item.nome}
                           </p>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -272,10 +271,10 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
                 onClick={() => setSelectedDate(day.iso)}
                 className={`min-h-[68px] py-2 px-1 rounded-2xl border flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#1f5fd6] text-white border-[#1f5fd6]'
+                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
                     : day.isToday
-                    ? 'bg-white dark:bg-[#1b2029] text-[#1f5fd6] dark:text-[#5b9bff] border-[#1f5fd6] dark:border-[#5b9bff]'
-                    : 'bg-white dark:bg-[#1b2029] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                    ? 'bg-white dark:bg-[#172438] text-[#2563EB] dark:text-[#60A5FA] border-[#2563EB] dark:border-[#3B82F6]'
+                    : 'bg-white dark:bg-[#172438] text-slate-700 dark:text-slate-200 border-[#DCE4F0] dark:border-[#24354F]'
                 }`}
               >
                 <span className="text-[11px] font-medium opacity-85">{day.weekdayShort}</span>
@@ -300,7 +299,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
             <button
               type="button"
               onClick={() => onNewForDate(selectedDate)}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#1f5fd6] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#1950b8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#1D4ED8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Agendar neste dia</span>
@@ -308,7 +307,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
           </div>
 
           {selectedDayItems.length === 0 ? (
-            <div className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 px-5 py-8 text-center">
+            <div className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] px-5 py-8 text-center">
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
                 Nenhum atendimento neste dia.
               </p>
@@ -323,20 +322,20 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
                 return (
                   <article
                     key={item.id}
-                    className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+                    className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-4 space-y-3"
                   >
                     <div className="space-y-1">
                       <div className="flex items-start justify-between gap-3">
-                        <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                        <h4 className="text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           {item.nome}
                         </h4>
                         {item.hora && (
-                          <span className="font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-100 shrink-0">
+                          <span className="font-mono tabular-nums text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] shrink-0">
                             {item.hora}
                           </span>
                         )}
                       </div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">
+                      <p className="text-sm text-slate-600 dark:text-slate-300">
                         <span>{item.srv}</span>
                         {item.end && (
                           <>
@@ -352,7 +351,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                    <div className="flex items-center gap-2 flex-wrap pt-2.5 border-t border-[#DCE4F0]/70 dark:border-[#24354F]">
                       <button
                         type="button"
                         onClick={() => onCycleStatus(item)}
@@ -367,7 +366,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
                           href={waUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors whitespace-nowrap shrink-0"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           <span>WhatsApp</span>
@@ -379,7 +378,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
                           href={mapsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors whitespace-nowrap shrink-0"
                         >
                           <MapPin className="w-3.5 h-3.5" />
                           <span>Mapa</span>
@@ -389,7 +388,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onEditItem(item)}
-                        className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 ml-auto cursor-pointer"
+                        className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] transition-colors whitespace-nowrap shrink-0 ml-auto cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         <span>Editar</span>
@@ -404,7 +403,7 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
       </div>
 
       {itemsByDate.undated.length > 0 && (
-        <section className="rounded-2xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+        <section className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-4 space-y-2.5">
           <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Sem data definida ({itemsByDate.undated.length})
           </h3>
@@ -414,9 +413,9 @@ export const WeekCalendarView: React.FC<WeekCalendarViewProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onEditItem(item)}
-                className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-[#f5f6f8] dark:bg-[#14171c] p-3 hover:border-[#1f5fd6] transition-colors cursor-pointer"
+                className="text-left rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] p-3 hover:border-[#2563EB] transition-colors cursor-pointer"
               >
-                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                   {item.nome}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
