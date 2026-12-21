@@ -32,10 +32,10 @@ async function getImageDimensions(dataUrl: string): Promise<{ w: number; h: numb
   });
 }
 
-export async function generateQuotePdf(
+export async function buildQuotePdfBlob(
   quote: Quote,
   company: CompanyProfile
-): Promise<void> {
+): Promise<{ blob: Blob; fileName: string }> {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -44,8 +44,8 @@ export async function generateQuotePdf(
 
   let y = 16;
 
-  // Top accent bar
-  doc.setFillColor(31, 95, 214);
+  // Top accent bar (#2563EB)
+  doc.setFillColor(37, 99, 235);
   doc.rect(0, 0, pageWidth, 4, 'F');
 
   // Header: Logo + Company info (left) & Quote Number / Dates (right)
@@ -300,5 +300,23 @@ export async function generateQuotePdf(
   }
 
   const safeFileNum = (quote.number || 'orcamento').replace(/[^a-zA-Z0-9_-]/g, '-');
-  doc.save(`${safeFileNum}.pdf`);
+  const fileName = `${safeFileNum}.pdf`;
+  const blob = doc.output('blob');
+  return { blob, fileName };
 }
+
+export async function generateQuotePdf(
+  quote: Quote,
+  company: CompanyProfile
+): Promise<void> {
+  const { blob, fileName } = await buildQuotePdfBlob(quote, company);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+

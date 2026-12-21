@@ -1,15 +1,21 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { AgendaView } from './components/AgendaView';
+import { ApkExportView } from './components/ApkExportView';
 import { AppShell, type NavSection } from './components/AppShell';
+import { AppointmentDetailModal } from './components/AppointmentDetailModal';
 import { AppointmentModal } from './components/AppointmentModal';
 import { AuthScreen } from './components/AuthScreen';
 import { BillingView, type BillingStatusData } from './components/BillingView';
+import { ClientDetailModal } from './components/ClientDetailModal';
 import { DashboardView } from './components/DashboardView';
+import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { MoreView } from './components/MoreView';
 import { QuoteModal } from './components/QuoteModal';
+import { QuotePreviewModal } from './components/QuotePreviewModal';
 import { QuotesView } from './components/QuotesView';
 import { SettingsView, type AgendaViewMode } from './components/SettingsView';
+import { FeedbackBanner } from './components/ui/Primitives';
 import { auth } from './firebase';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import {
@@ -30,17 +36,6 @@ import {
   subscribeUserQuotes,
 } from './services/firestoreQuotes';
 import {
-  Appointment,
-  loadAppointments,
-  saveAppointments,
-} from './types/agenda';
-import {
-  EMPTY_COMPANY_PROFILE,
-  type CompanyProfile,
-  type Quote,
-  type QuoteClient,
-} from './types/quotes';
-import {
   checkLocalMorningFallbackNotification,
   disableDailyMorningPush,
   enableDailyMorningPush,
@@ -52,9 +47,38 @@ import {
   updateNotificationSchedule,
   type NotificationSettingsState,
 } from './services/notifications';
+import {
+  Appointment,
+  clearLegacyAppointmentsCache,
+  loadAppointments,
+  matchesClientIdentity,
+  saveAppointments,
+} from './types/agenda';
+import {
+  EMPTY_COMPANY_PROFILE,
+  getQuoteStatusMeta,
+  type CompanyProfile,
+  type Quote,
+  type QuoteClient,
+} from './types/quotes';
 
 const THEME_STORAGE_KEY = 'agenda-tecnica-theme';
 const VIEW_MODE_KEY = 'agenda-tecnica-view-mode';
+
+function getScopedViewModeKey(uid?: string): string {
+  const clean = (uid || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+  return clean ? `${VIEW_MODE_KEY}:${clean}` : VIEW_MODE_KEY;
+}
+
+function loadScopedViewMode(uid?: string): AgendaViewMode {
+  try {
+    const saved =
+      localStorage.getItem(getScopedViewModeKey(uid)) ?? localStorage.getItem(VIEW_MODE_KEY);
+    return saved === 'calendar' ? 'calendar' : 'list';
+  } catch {
+    return 'list';
+  }
+}
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -66,21 +90,28 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [settingsFromQuotes, setSettingsFromQuotes] = useState(false);
   const [openNewClientSignal, setOpenNewClientSignal] = useState(0);
+  const [editClientTarget, setEditClientTarget] = useState<QuoteClient | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [globalToast, setGlobalToast] = useState<string | null>(null);
 
-  // Shared quick modals triggered directly from Dashboard
+  // Quick modals & global inspection drawers triggered from Dashboard / Global Search
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [detailAppointmentId, setDetailAppointmentId] = useState<string | null>(null);
+  const [detailClientId, setDetailClientId] = useState<string | null>(null);
+  const [previewQuoteId, setPreviewQuoteId] = useState<string | null>(null);
+
   const [dashAppointmentModalOpen, setDashAppointmentModalOpen] = useState(false);
   const [dashEditingAppointment, setDashEditingAppointment] =
     useState<Appointment | null>(null);
-  const [dashQuoteModalOpen, setDashQuoteModalOpen] = useState(false);
+  const [presetAppointmentClient, setPresetAppointmentClient] =
+    useState<QuoteClient | null>(null);
 
-  const [agendaViewMode, setAgendaViewMode] = useState<AgendaViewMode>(() => {
-    try {
-      return localStorage.getItem(VIEW_MODE_KEY) === 'calendar' ? 'calendar' : 'list';
-    } catch {
-      return 'list';
-    }
-  });
-  const [items, setItems] = useState<Appointment[]>(() => loadAppointments());
+  const [dashQuoteModalOpen, setDashQuoteModalOpen] = useState(false);
+  const [dashEditingQuote, setDashEditingQuote] = useState<Quote | null>(null);
+  const [presetQuoteClient, setPresetQuoteClient] = useState<QuoteClient | null>(null);
+
+  const [agendaViewMode, setAgendaViewMode] = useState<AgendaViewMode>('list');
+  const [items, setItems] = useState<Appointment[]>([]);
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile>(EMPTY_COMPANY_PROFILE);
   const [clients, setClients] = useState<QuoteClient[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
@@ -98,6 +129,7 @@ export default function App() {
   });
 
   const migratedLocalRef = useRef<string | null>(null);
+  const prevUidRef = useRef<string | null>(null);
   const isOnline = useOnlineStatus();
 
   useEffect(() => {
@@ -120,14 +152,23 @@ export default function App() {
     }
   }, [darkMode]);
 
-  const handleChangeAgendaViewMode = useCallback((next: AgendaViewMode) => {
-    setAgendaViewMode(next);
-    try {
-      localStorage.setItem(VIEW_MODE_KEY, next);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+  useEffect(() => {
+    if (!globalToast) return;
+    const timer = window.setTimeout(() => setGlobalToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [globalToast]);
+
+  const handleChangeAgendaViewMode = useCallback(
+    (next: AgendaViewMode) => {
+      setAgendaViewMode(next);
+      try {
+        localStorage.setItem(getScopedViewModeKey(user?.uid), next);
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    [user?.uid]
+  );
 
   const fetchBillingStatus = useCallback(async (currentUser: User) => {
     try {
@@ -146,16 +187,51 @@ export default function App() {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (fbUser) => {
+      const nextUid = fbUser?.uid ?? null;
+      const uidChanged = prevUidRef.current !== nextUid;
+      prevUidRef.current = nextUid;
+
       setUser(fbUser);
       setAuthReady(true);
+
       if (!fbUser) {
+        setItems([]);
         setTrialProfile(null);
         setBilling(null);
         setCompanyProfile(EMPTY_COMPANY_PROFILE);
         setClients([]);
         setQuotes([]);
         setNotificationSettings(null);
+        setAgendaViewMode('list');
+        setGlobalSearchOpen(false);
+        setDetailAppointmentId(null);
+        setDetailClientId(null);
+        setPreviewQuoteId(null);
+        setDashAppointmentModalOpen(false);
+        setDashEditingAppointment(null);
+        setPresetAppointmentClient(null);
+        setDashQuoteModalOpen(false);
+        setDashEditingQuote(null);
+        setPresetQuoteClient(null);
+        setSyncError(null);
         migratedLocalRef.current = null;
+        return;
+      }
+
+      if (uidChanged) {
+        setItems(fbUser.emailVerified ? loadAppointments(fbUser.uid) : []);
+        setTrialProfile(null);
+        setBilling(null);
+        setCompanyProfile(EMPTY_COMPANY_PROFILE);
+        setClients([]);
+        setQuotes([]);
+        setNotificationSettings(null);
+        setAgendaViewMode(loadScopedViewMode(fbUser.uid));
+        setGlobalSearchOpen(false);
+        setDetailAppointmentId(null);
+        setDetailClientId(null);
+        setPreviewQuoteId(null);
+        setSyncError(null);
       }
     });
     return unsub;
@@ -193,14 +269,21 @@ export default function App() {
     const unsub = subscribeUserAppointments(uid, (cloudItems) => {
       if (migratedLocalRef.current !== uid) {
         migratedLocalRef.current = uid;
-        const localOnly = loadAppointments();
-        if (cloudItems.length === 0 && localOnly.length > 0) {
-          void Promise.all(localOnly.map((it) => saveAppointmentToCloud(uid, it, false)));
+        const legacyLocal = loadAppointments();
+        if (cloudItems.length === 0 && legacyLocal.length > 0) {
+          void Promise.all(legacyLocal.map((it) => saveAppointmentToCloud(uid, it, false)))
+            .then(() => {
+              clearLegacyAppointmentsCache();
+            })
+            .catch(() => {
+              // Retry allowed if migration failed
+            });
           return;
         }
+        clearLegacyAppointmentsCache();
       }
       setItems(cloudItems);
-      saveAppointments(cloudItems);
+      saveAppointments(cloudItems, uid);
     });
 
     return unsub;
@@ -223,13 +306,14 @@ export default function App() {
     const hour = notificationSettings?.notifyHour ?? 7;
     const minute = notificationSettings?.notifyMinute ?? 0;
 
-    void checkLocalMorningFallbackNotification(items, enabled, hour, minute);
+    void checkLocalMorningFallbackNotification(items, enabled, hour, minute, user?.uid);
     const intervalId = window.setInterval(() => {
-      void checkLocalMorningFallbackNotification(items, enabled, hour, minute);
+      void checkLocalMorningFallbackNotification(items, enabled, hour, minute, user?.uid);
     }, 60 * 1000);
 
     return () => window.clearInterval(intervalId);
   }, [
+    user?.uid,
     items,
     notificationSettings?.enabled,
     notificationSettings?.notifyHour,
@@ -267,40 +351,57 @@ export default function App() {
 
   const handleSaveItem = async (nextItem: Appointment) => {
     const exists = items.some((x) => x.id === nextItem.id);
+    const uid = user?.uid;
     setItems((prev) => {
       const updated = exists
         ? prev.map((x) => (x.id === nextItem.id ? nextItem : x))
         : [...prev, nextItem];
-      saveAppointments(updated);
+      saveAppointments(updated, uid);
       return updated;
     });
-    if (user?.uid && user.emailVerified) {
-      await saveAppointmentToCloud(user.uid, nextItem, exists);
+    if (uid && user?.emailVerified) {
+      try {
+        await saveAppointmentToCloud(uid, nextItem, exists);
+        setSyncError(null);
+      } catch (err) {
+        setSyncError('Não foi possível sincronizar o atendimento na nuvem. Verifique sua conexão.');
+        throw err;
+      }
     }
   };
 
   const handleDeleteItem = async (id: string) => {
+    const uid = user?.uid;
     setItems((prev) => {
       const updated = prev.filter((x) => x.id !== id);
-      saveAppointments(updated);
+      saveAppointments(updated, uid);
       return updated;
     });
-    if (user?.uid && user.emailVerified) {
-      await deleteAppointmentFromCloud(user.uid, id);
+    if (uid && user?.emailVerified) {
+      try {
+        await deleteAppointmentFromCloud(uid, id);
+        setSyncError(null);
+      } catch (err) {
+        setSyncError('Não foi possível excluir o atendimento na nuvem.');
+        throw err;
+      }
     }
   };
 
   const handleRestoreItems = (imported: Appointment[]): number => {
+    const uid = user?.uid;
     const existingIds = new Set(items.map((i) => i.id));
     const toAdd = imported.filter(
       (i) => i && typeof i.id === 'string' && typeof i.nome === 'string' && !existingIds.has(i.id)
     );
     if (toAdd.length === 0) return 0;
     const updated = [...items, ...toAdd];
-    saveAppointments(updated);
+    saveAppointments(updated, uid);
     setItems(updated);
-    if (user?.uid && user.emailVerified) {
-      void Promise.all(toAdd.map((it) => saveAppointmentToCloud(user.uid, it, false)));
+    if (uid && user?.emailVerified) {
+      void Promise.all(toAdd.map((it) => saveAppointmentToCloud(uid, it, false))).catch(() => {
+        setSyncError('Parte do backup não pôde ser sincronizada com a nuvem.');
+      });
     }
     return toAdd.length;
   };
@@ -308,7 +409,13 @@ export default function App() {
   const handleSaveCompany = async (profile: CompanyProfile) => {
     setCompanyProfile(profile);
     if (user?.uid && user.emailVerified) {
-      await saveCompanyProfileToCloud(user.uid, profile);
+      try {
+        await saveCompanyProfileToCloud(user.uid, profile);
+        setSyncError(null);
+      } catch (err) {
+        setSyncError('Erro ao salvar os dados da empresa na nuvem.');
+        throw err;
+      }
     }
   };
 
@@ -322,14 +429,26 @@ export default function App() {
       return next;
     });
     if (user?.uid && user.emailVerified) {
-      await saveClientToCloud(user.uid, client, exists);
+      try {
+        await saveClientToCloud(user.uid, client, exists);
+        setSyncError(null);
+      } catch (err) {
+        setSyncError('Não foi possível salvar o cliente na nuvem.');
+        throw err;
+      }
     }
   };
 
   const handleDeleteClient = async (clientId: string) => {
     setClients((prev) => prev.filter((c) => c.id !== clientId));
     if (user?.uid && user.emailVerified) {
-      await deleteClientFromCloud(user.uid, clientId);
+      try {
+        await deleteClientFromCloud(user.uid, clientId);
+        setSyncError(null);
+      } catch (err) {
+        setSyncError('Não foi possível excluir o cliente na nuvem.');
+        throw err;
+      }
     }
   };
 
@@ -342,29 +461,85 @@ export default function App() {
       return next;
     });
     if (user?.uid && user.emailVerified) {
-      await saveQuoteToCloud(user.uid, quote, exists);
+      try {
+        await saveQuoteToCloud(user.uid, quote, exists);
+        setSyncError(null);
+      } catch (err) {
+        setSyncError('Não foi possível salvar o orçamento na nuvem.');
+        throw err;
+      }
     }
   };
 
   const handleDeleteQuote = async (quoteId: string) => {
     setQuotes((prev) => prev.filter((q) => q.id !== quoteId));
     if (user?.uid && user.emailVerified) {
-      await deleteQuoteFromCloud(user.uid, quoteId);
+      try {
+        await deleteQuoteFromCloud(user.uid, quoteId);
+        setSyncError(null);
+      } catch (err) {
+        setSyncError('Não foi possível excluir o orçamento na nuvem.');
+        throw err;
+      }
     }
   };
+
+  const handleCreateQuoteFromAppointment = useCallback(
+    (appt: Appointment) => {
+      const matched = clients.find((c) => matchesClientIdentity(appt, c));
+      setDashEditingQuote(null);
+      setPresetQuoteClient(
+        matched ?? {
+          id: '',
+          name: appt.nome,
+          phone: appt.tel,
+          address: appt.end,
+          email: '',
+          notes: '',
+        }
+      );
+      setDashQuoteModalOpen(true);
+    },
+    [clients]
+  );
+
+  const handleNewAppointmentForClient = useCallback((cli: QuoteClient) => {
+    setDashEditingAppointment(null);
+    setPresetAppointmentClient(cli);
+    setDashAppointmentModalOpen(true);
+  }, []);
 
   const navigateTo = (next: NavSection, fromQuotes = false) => {
     setSettingsFromQuotes(next === 'settings' && fromQuotes);
     setActiveSection(next);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   };
+
+  const activeDetailAppointment = useMemo(
+    () => (detailAppointmentId ? items.find((i) => i.id === detailAppointmentId) ?? null : null),
+    [detailAppointmentId, items]
+  );
+
+  const activeDetailClient = useMemo(
+    () => (detailClientId ? clients.find((c) => c.id === detailClientId) ?? null : null),
+    [detailClientId, clients]
+  );
+
+  const activePreviewQuote = useMemo(
+    () => (previewQuoteId ? quotes.find((q) => q.id === previewQuoteId) ?? null : null),
+    [previewQuoteId, quotes]
+  );
 
   if (!authReady) {
     return (
       <div className="min-h-dvh bg-[#F4F7FB] dark:bg-[#0B1220] flex flex-col items-center justify-center gap-3 p-4">
         <img
-          src="/assets/aistudio/nk_icone_fundo_preto_redondo_ac7afd34.png"
-          alt="Logo NK"
-          className="w-14 h-14 rounded-full object-cover ring-1 ring-amber-400/40"
+          src="/src/assets/images/agenda_tecnica_icon_1797606803508.jpg"
+          alt="Agenda Técnica"
+          referrerPolicy="no-referrer"
+          className="w-16 h-16 rounded-2xl object-cover ring-1 ring-[#2563EB]/30 dark:ring-[#3B82F6]/40 shadow-md"
         />
         <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
           Carregando sua conta...
@@ -383,13 +558,16 @@ export default function App() {
   }
 
   const trialActive = trialProfile?.trialActive ?? true;
-  const isPaidActive = billing?.planStatus === 'active';
-  const hasFullAccess = trialActive || isPaidActive;
+  const isExempt = Boolean(billing?.isExempt);
+  const isPaidActive = billing?.planStatus === 'active' || isExempt;
+  const gatewayConfigured = billing?.gatewayConfigured ?? false;
+  const hasFullAccess = isExempt || !gatewayConfigured || trialActive || isPaidActive;
   const effectiveSection: NavSection =
     !hasFullAccess &&
     activeSection !== 'billing' &&
     activeSection !== 'settings' &&
-    activeSection !== 'more'
+    activeSection !== 'more' &&
+    activeSection !== 'apk'
       ? 'billing'
       : activeSection;
 
@@ -407,6 +585,27 @@ export default function App() {
         profileLoading={profileLoading}
         onSignOut={() => void signOut(auth)}
       >
+        {syncError && (
+          <div className="mb-4">
+            <FeedbackBanner
+              tone="error"
+              message={syncError}
+              onClose={() => setSyncError(null)}
+            />
+          </div>
+        )}
+
+        {globalToast && (
+          <div className="mb-4">
+            <FeedbackBanner
+              tone="success"
+              message={globalToast}
+              onClose={() => setGlobalToast(null)}
+            />
+          </div>
+        )}
+
+        <div key={effectiveSection} className="animate-view-enter">
         {effectiveSection === 'home' ? (
           <DashboardView
             user={user}
@@ -421,31 +620,41 @@ export default function App() {
             onNavigate={(section) => navigateTo(section)}
             onNewAppointment={() => {
               setDashEditingAppointment(null);
+              setPresetAppointmentClient(null);
               setDashAppointmentModalOpen(true);
             }}
-            onOpenAppointment={(item) => {
-              setDashEditingAppointment(item);
-              setDashAppointmentModalOpen(true);
+            onOpenAppointment={(item) => setDetailAppointmentId(item.id)}
+            onNewQuote={() => {
+              setDashEditingQuote(null);
+              setPresetQuoteClient(null);
+              setDashQuoteModalOpen(true);
             }}
-            onNewQuote={() => setDashQuoteModalOpen(true)}
             onNewClient={() => {
               setOpenNewClientSignal((n) => n + 1);
               navigateTo('clients');
             }}
+            onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
           />
         ) : effectiveSection === 'agenda' ? (
           <AgendaView
             items={items}
+            clients={clients}
             viewMode={agendaViewMode}
             onChangeViewMode={handleChangeAgendaViewMode}
             onSaveItem={handleSaveItem}
             onDeleteItem={handleDeleteItem}
+            onCreateClient={handleSaveClient}
             onRestoreItems={handleRestoreItems}
+            onCreateQuoteForAppointment={handleCreateQuoteFromAppointment}
           />
         ) : effectiveSection === 'clients' ? (
           <QuotesView
             forcedSection="clients"
             openClientFormSignal={openNewClientSignal}
+            onConsumeClientFormSignal={() => setOpenNewClientSignal(0)}
+            editClientTarget={editClientTarget}
+            onConsumeEditClientTarget={() => setEditClientTarget(null)}
+            appointments={items}
             company={companyProfile}
             clients={clients}
             quotes={quotes}
@@ -454,10 +663,13 @@ export default function App() {
             onDeleteClient={handleDeleteClient}
             onSaveQuote={handleSaveQuote}
             onDeleteQuote={handleDeleteQuote}
+            onNewAppointmentForClient={handleNewAppointmentForClient}
+            onSelectAppointment={(appt) => setDetailAppointmentId(appt.id)}
           />
         ) : effectiveSection === 'quotes' ? (
           <QuotesView
             forcedSection="quotes"
+            appointments={items}
             company={companyProfile}
             clients={clients}
             quotes={quotes}
@@ -466,6 +678,8 @@ export default function App() {
             onDeleteClient={handleDeleteClient}
             onSaveQuote={handleSaveQuote}
             onDeleteQuote={handleDeleteQuote}
+            onNewAppointmentForClient={handleNewAppointmentForClient}
+            onSelectAppointment={(appt) => setDetailAppointmentId(appt.id)}
           />
         ) : effectiveSection === 'more' ? (
           <MoreView
@@ -477,6 +691,8 @@ export default function App() {
             onNavigate={(section) => navigateTo(section)}
             onSignOut={() => signOut(auth)}
           />
+        ) : effectiveSection === 'apk' ? (
+          <ApkExportView onBack={() => navigateTo('more')} />
         ) : effectiveSection === 'billing' ? (
           <BillingView
             user={user}
@@ -555,35 +771,110 @@ export default function App() {
             onSignOut={() => signOut(auth)}
             openedFromQuotes={settingsFromQuotes}
             onReturnToQuotes={() => navigateTo('quotes')}
+            onOpenApkExport={() => navigateTo('apk')}
           />
         )}
+        </div>
       </AppShell>
+
+      <GlobalSearchModal
+        isOpen={globalSearchOpen}
+        items={items}
+        clients={clients}
+        quotes={quotes}
+        onClose={() => setGlobalSearchOpen(false)}
+        onSelectAppointment={(item) => setDetailAppointmentId(item.id)}
+        onSelectClient={(cli) => setDetailClientId(cli.id)}
+        onSelectQuote={(quote) => setPreviewQuoteId(quote.id)}
+      />
+
+      <AppointmentDetailModal
+        appointment={activeDetailAppointment}
+        onClose={() => setDetailAppointmentId(null)}
+        onUpdate={handleSaveItem}
+        onEdit={(item) => {
+          setDashEditingAppointment(item);
+          setPresetAppointmentClient(null);
+          setDashAppointmentModalOpen(true);
+        }}
+        onDelete={handleDeleteItem}
+        onCreateQuoteForAppointment={handleCreateQuoteFromAppointment}
+      />
+
+      <ClientDetailModal
+        client={activeDetailClient}
+        appointments={items}
+        quotes={quotes}
+        onClose={() => setDetailClientId(null)}
+        onEditClient={(cli) => {
+          setEditClientTarget(cli);
+          navigateTo('clients');
+        }}
+        onNewAppointmentForClient={handleNewAppointmentForClient}
+        onNewQuoteForClient={(cli) => {
+          setDashEditingQuote(null);
+          setPresetQuoteClient(cli);
+          setDashQuoteModalOpen(true);
+        }}
+        onSelectAppointment={(appt) => {
+          setDetailClientId(null);
+          setDetailAppointmentId(appt.id);
+        }}
+        onSelectQuote={(quote) => {
+          setDetailClientId(null);
+          setPreviewQuoteId(quote.id);
+        }}
+      />
+
+      <QuotePreviewModal
+        quote={activePreviewQuote}
+        company={companyProfile}
+        onClose={() => setPreviewQuoteId(null)}
+        onEdit={(quote) => {
+          setDashEditingQuote(quote);
+          setPresetQuoteClient(null);
+          setDashQuoteModalOpen(true);
+        }}
+        onChangeStatus={async (quote, nextStatus) => {
+          await handleSaveQuote({ ...quote, status: nextStatus });
+          const label = getQuoteStatusMeta(nextStatus).label;
+          setGlobalToast(`${quote.number} marcado como ${label}.`);
+        }}
+        onActionNotice={(msg) => setGlobalToast(msg)}
+      />
 
       <AppointmentModal
         isOpen={dashAppointmentModalOpen}
         editingItem={dashEditingAppointment}
+        initialClient={presetAppointmentClient}
+        clients={clients}
+        existingItems={items}
         onClose={() => {
           setDashAppointmentModalOpen(false);
           setDashEditingAppointment(null);
+          setPresetAppointmentClient(null);
         }}
-        onSave={(saved) => {
-          void handleSaveItem(saved);
-        }}
-        onDelete={(id) => {
-          void handleDeleteItem(id);
-        }}
+        onSave={handleSaveItem}
+        onDelete={handleDeleteItem}
+        onCreateClient={handleSaveClient}
       />
 
       <QuoteModal
         isOpen={dashQuoteModalOpen}
-        editingQuote={null}
+        editingQuote={dashEditingQuote}
+        initialClient={presetQuoteClient}
         existingQuotes={quotes}
         clients={clients}
         company={companyProfile}
-        onClose={() => setDashQuoteModalOpen(false)}
+        onClose={() => {
+          setDashQuoteModalOpen(false);
+          setDashEditingQuote(null);
+          setPresetQuoteClient(null);
+        }}
         onSaveQuote={handleSaveQuote}
         onDeleteQuote={handleDeleteQuote}
         onCreateClient={handleSaveClient}
+        onActionNotice={(msg) => setGlobalToast(msg)}
       />
     </>
   );

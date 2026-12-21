@@ -19,6 +19,14 @@ const TRIAL_DAYS = 7;
 const DEFAULT_NOTIFY_HOUR = 7;
 const DEFAULT_NOTIFY_MINUTE = 0;
 const DEFAULT_TIMEZONE = 'America/Sao_Paulo';
+const BILLING_EXEMPT_EMAILS = new Set(['sigmatechnology01@gmail.com']);
+
+function isBillingExemptUser(user: VerifiedUser): boolean {
+  return (
+    user.emailVerified &&
+    BILLING_EXEMPT_EMAILS.has(user.email.trim().toLowerCase())
+  );
+}
 
 interface FirebaseConfigFile {
   apiKey?: string;
@@ -34,6 +42,7 @@ interface BillingRecord {
   currentPeriodEnd: string | null;
   preapprovalId?: string | null;
   lastPaymentId?: string | null;
+  processedPaymentIds?: string[];
   updatedAt: string;
 }
 
@@ -99,6 +108,16 @@ function ensureDataDir(): void {
   }
 }
 
+function writeJsonAtomic(filePath: string, payload: unknown): void {
+  ensureDataDir();
+  if (!filePath.startsWith(DATA_DIR + path.sep)) {
+    throw new Error('Invalid store path');
+  }
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), 'utf-8');
+  fs.renameSync(tmpPath, filePath);
+}
+
 function readBillingStore(): Record<string, BillingRecord> {
   ensureDataDir();
   if (!BILLING_FILE.startsWith(DATA_DIR + path.sep)) {
@@ -115,11 +134,7 @@ function readBillingStore(): Record<string, BillingRecord> {
 }
 
 function writeBillingStore(store: Record<string, BillingRecord>): void {
-  ensureDataDir();
-  if (!BILLING_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid billing store path');
-  }
-  fs.writeFileSync(BILLING_FILE, JSON.stringify(store, null, 2), 'utf-8');
+  writeJsonAtomic(BILLING_FILE, store);
 }
 
 function getRecordForUser(uid: string, email: string): BillingRecord {
@@ -211,6 +226,43 @@ function getMercadoPagoToken(): string {
   return (process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim();
 }
 
+function getMercadoPagoWebhookSecret(): string {
+  return (process.env.MERCADOPAGO_WEBHOOK_SECRET || '').trim();
+}
+
+function isValidExternalReference(ref: unknown): ref is string {
+  return typeof ref === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(ref);
+}
+
+function verifyMercadoPagoSignature(req: Request, dataId: string): boolean {
+  const secret = getMercadoPagoWebhookSecret();
+  if (!secret) {
+    return true;
+  }
+  const sigHeader = String(req.headers['x-signature'] || '').trim();
+  const requestId = String(req.headers['x-request-id'] || '').trim();
+  if (!sigHeader || !requestId) return false;
+
+  const parts = new Map<string, string>();
+  for (const segment of sigHeader.split(',')) {
+    const idx = segment.indexOf('=');
+    if (idx > 0) {
+      parts.set(segment.slice(0, idx).trim(), segment.slice(idx + 1).trim());
+    }
+  }
+  const ts = parts.get('ts');
+  const v1 = parts.get('v1');
+  if (!ts || !v1 || !/^[a-f0-9]{64}$/i.test(v1)) return false;
+
+  const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
+  const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
+  try {
+    return crypto.timingSafeEqual(Buffer.from(v1.toLowerCase(), 'utf-8'), Buffer.from(expected, 'utf-8'));
+  } catch {
+    return false;
+  }
+}
+
 function getAppBaseUrl(req: Request): string {
   const envUrl = (process.env.APP_URL || '').trim();
   if (envUrl && envUrl !== 'MY_APP_URL') {
@@ -233,6 +285,7 @@ async function syncMercadoPagoPreapproval(record: BillingRecord, token: string):
       `https://api.mercadopago.com/preapproval/${encodeURIComponent(record.preapprovalId)}`,
       {
         headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10000),
       }
     );
     if (!mpRes.ok) return record;
@@ -294,7 +347,7 @@ function getVapidKeys(): VapidKeys {
     }
     if (!keys) {
       keys = webpush.generateVAPIDKeys();
-      fs.writeFileSync(VAPID_FILE, JSON.stringify(keys, null, 2), 'utf-8');
+      writeJsonAtomic(VAPID_FILE, keys);
     }
   }
 
@@ -327,11 +380,7 @@ function readNotificationStore(): Record<string, UserNotificationConfig> {
 }
 
 function writeNotificationStore(store: Record<string, UserNotificationConfig>): void {
-  ensureDataDir();
-  if (!NOTIFICATIONS_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid notifications store path');
-  }
-  fs.writeFileSync(NOTIFICATIONS_FILE, JSON.stringify(store, null, 2), 'utf-8');
+  writeJsonAtomic(NOTIFICATIONS_FILE, store);
 }
 
 function normalizeTimeZone(tz: unknown): string {
@@ -957,6 +1006,21 @@ async function startServer() {
   app.get('/api/billing/status', verifyFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
     const user = req.user!;
     const mpToken = getMercadoPagoToken();
+
+    if (isBillingExemptUser(user)) {
+      res.json({
+        gatewayConfigured: Boolean(mpToken),
+        priceBrl: MONTHLY_PRICE_BRL,
+        trialDays: TRIAL_DAYS,
+        planStatus: 'active',
+        paymentMethod: 'none',
+        autoRenew: false,
+        currentPeriodEnd: null,
+        isExempt: true,
+      });
+      return;
+    }
+
     let record = getRecordForUser(user.uid, user.email);
 
     if (mpToken && record.preapprovalId) {
@@ -984,6 +1048,7 @@ async function startServer() {
       paymentMethod: record.paymentMethod,
       autoRenew: record.autoRenew,
       currentPeriodEnd: record.currentPeriodEnd,
+      isExempt: false,
     });
   });
 
@@ -994,6 +1059,14 @@ async function startServer() {
       const user = req.user!;
       if (!user.emailVerified) {
         res.status(403).json({ error: 'Confirme seu e-mail antes de assinar.' });
+        return;
+      }
+
+      if (isBillingExemptUser(user)) {
+        res.status(400).json({
+          error: 'Esta conta possui acesso vitalício gratuito e não precisa de assinatura.',
+          isExempt: true,
+        });
         return;
       }
 
@@ -1067,6 +1140,14 @@ async function startServer() {
       const user = req.user!;
       if (!user.emailVerified) {
         res.status(403).json({ error: 'Confirme seu e-mail antes de assinar.' });
+        return;
+      }
+
+      if (isBillingExemptUser(user)) {
+        res.status(400).json({
+          error: 'Esta conta possui acesso vitalício gratuito e não precisa de assinatura.',
+          isExempt: true,
+        });
         return;
       }
 
@@ -1166,6 +1247,7 @@ async function startServer() {
       try {
         const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
           headers: { Authorization: `Bearer ${mpToken}` },
+          signal: AbortSignal.timeout(10000),
         });
         if (!mpRes.ok) {
           res.status(502).json({ error: 'Não foi possível consultar o pagamento Pix.' });
@@ -1175,6 +1257,8 @@ async function startServer() {
         const mpData = (await mpRes.json()) as {
           status?: string;
           external_reference?: string;
+          transaction_amount?: number;
+          currency_id?: string;
         };
 
         if (mpData.external_reference && mpData.external_reference !== user.uid) {
@@ -1182,14 +1266,26 @@ async function startServer() {
           return;
         }
 
-        if (mpData.status === 'approved') {
+        const validAmount =
+          typeof mpData.transaction_amount === 'number' &&
+          mpData.transaction_amount >= MONTHLY_PRICE_BRL - 0.05 &&
+          (!mpData.currency_id || mpData.currency_id === 'BRL');
+
+        if (mpData.status === 'approved' && validAmount) {
           const existingRecord = getRecordForUser(user.uid, user.email);
+          const processed = existingRecord.processedPaymentIds ?? [];
+          const alreadyProcessed = processed.includes(paymentId);
           const updated: BillingRecord = {
             ...existingRecord,
             planStatus: 'active',
             paymentMethod: 'pix',
-            currentPeriodEnd: addDaysIso(30),
+            currentPeriodEnd: alreadyProcessed
+              ? existingRecord.currentPeriodEnd || addDaysIso(30)
+              : addDaysIso(30),
             lastPaymentId: paymentId,
+            processedPaymentIds: alreadyProcessed
+              ? processed
+              : [...processed.slice(-24), paymentId],
             updatedAt: new Date().toISOString(),
           };
           saveRecordForUser(updated);
@@ -1213,6 +1309,10 @@ async function startServer() {
 
   app.post('/api/billing/cancel', verifyFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
     const user = req.user!;
+    if (isBillingExemptUser(user)) {
+      res.json({ ok: true, autoRenew: false, planStatus: 'active', isExempt: true });
+      return;
+    }
     const mpToken = getMercadoPagoToken();
     const record = getRecordForUser(user.uid, user.email);
 
@@ -1227,6 +1327,7 @@ async function startServer() {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({ status: 'cancelled' }),
+            signal: AbortSignal.timeout(10000),
           }
         );
       } catch {
@@ -1258,35 +1359,60 @@ async function startServer() {
       return;
     }
 
+    if (!verifyMercadoPagoSignature(req, dataId)) {
+      res.status(401).json({ error: 'Assinatura do webhook inválida.' });
+      return;
+    }
+
     try {
       if (type === 'payment') {
         const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${dataId}`, {
           headers: { Authorization: `Bearer ${mpToken}` },
+          signal: AbortSignal.timeout(10000),
         });
         if (mpRes.ok) {
           const payment = (await mpRes.json()) as {
             status?: string;
             external_reference?: string;
+            transaction_amount?: number;
+            currency_id?: string;
+            payment_method_id?: string;
             payer?: { email?: string };
           };
-          if (payment.status === 'approved' && payment.external_reference) {
+          const validAmount =
+            typeof payment.transaction_amount === 'number' &&
+            payment.transaction_amount >= MONTHLY_PRICE_BRL - 0.05 &&
+            (!payment.currency_id || payment.currency_id === 'BRL');
+
+          if (
+            payment.status === 'approved' &&
+            validAmount &&
+            isValidExternalReference(payment.external_reference)
+          ) {
             const existingRecord = getRecordForUser(
               payment.external_reference,
               payment.payer?.email || ''
             );
-            saveRecordForUser({
-              ...existingRecord,
-              planStatus: 'active',
-              paymentMethod: 'pix',
-              currentPeriodEnd: addDaysIso(30),
-              lastPaymentId: dataId,
-              updatedAt: new Date().toISOString(),
-            });
+            const processed = existingRecord.processedPaymentIds ?? [];
+            if (!processed.includes(dataId)) {
+              const method: BillingRecord['paymentMethod'] =
+                payment.payment_method_id === 'pix' ? 'pix' : 'card';
+              saveRecordForUser({
+                ...existingRecord,
+                planStatus: 'active',
+                paymentMethod: method,
+                currentPeriodEnd: addDaysIso(30),
+                lastPaymentId: dataId,
+                processedPaymentIds: [...processed.slice(-24), dataId],
+                updatedAt: new Date().toISOString(),
+              });
+            }
           }
         }
       } else if (type === 'subscription_preapproval') {
         const mpRes = await fetch(`https://api.mercadopago.com/preapproval/${dataId}`, {
           headers: { Authorization: `Bearer ${mpToken}` },
+          signal: AbortSignal.timeout(10000),
         });
         if (mpRes.ok) {
           const sub = (await mpRes.json()) as {
@@ -1295,7 +1421,7 @@ async function startServer() {
             payer_email?: string;
             next_payment_date?: string;
           };
-          if (sub.external_reference) {
+          if (isValidExternalReference(sub.external_reference)) {
             const existingRecord = getRecordForUser(
               sub.external_reference,
               sub.payer_email || ''

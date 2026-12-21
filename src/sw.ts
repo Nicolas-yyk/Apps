@@ -36,8 +36,24 @@ interface SwGlobalScope {
 
 declare const self: SwGlobalScope;
 
-self.skipWaiting();
 clientsClaim();
+
+self.addEventListener('message', (event: { data?: { type?: string }; waitUntil?: (p: Promise<unknown>) => void }) => {
+  const type = event?.data?.type;
+  if (type === 'SKIP_WAITING') {
+    void self.skipWaiting();
+    return;
+  }
+  if (type === 'CLEAR_CACHES' && typeof caches !== 'undefined') {
+    const clearPromise = caches
+      .keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .then(() => undefined);
+    if (typeof event.waitUntil === 'function') {
+      event.waitUntil(clearPromise);
+    }
+  }
+});
 
 const manifest = self.__WB_MANIFEST || [];
 if (manifest.length > 0) {

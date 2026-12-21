@@ -5,9 +5,16 @@ const LOCAL_NOTIFIED_DATE_KEY = 'agenda-tecnica-last-local-notif-date';
 const LOCAL_MODE_ENABLED_KEY = 'agenda-tecnica-local-notif-enabled';
 const PREFERRED_TIME_KEY = 'agenda-tecnica-notify-time';
 
-export function loadPreferredReminderTime(): { hour: number; minute: number } {
+function scopedKey(base: string, uid?: string): string {
+  const cleanUid = (uid || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+  return cleanUid ? `${base}:${cleanUid}` : base;
+}
+
+export function loadPreferredReminderTime(uid?: string): { hour: number; minute: number } {
   try {
-    const raw = localStorage.getItem(PREFERRED_TIME_KEY);
+    const raw =
+      localStorage.getItem(scopedKey(PREFERRED_TIME_KEY, uid)) ??
+      (!uid ? localStorage.getItem(PREFERRED_TIME_KEY) : null);
     if (!raw) return { hour: 7, minute: 0 };
     const match = /^(\d{1,2}):(\d{2})$/.exec(raw);
     if (!match) return { hour: 7, minute: 0 };
@@ -20,11 +27,11 @@ export function loadPreferredReminderTime(): { hour: number; minute: number } {
   }
 }
 
-export function savePreferredReminderTime(hour: number, minute: number): void {
+export function savePreferredReminderTime(hour: number, minute: number, uid?: string): void {
   try {
     const hh = String(Math.max(0, Math.min(23, Math.floor(hour)))).padStart(2, '0');
     const mm = String(Math.max(0, Math.min(59, Math.floor(minute)))).padStart(2, '0');
-    localStorage.setItem(PREFERRED_TIME_KEY, `${hh}:${mm}`);
+    localStorage.setItem(scopedKey(PREFERRED_TIME_KEY, uid), `${hh}:${mm}`);
   } catch {
     // Ignore storage errors
   }
@@ -79,20 +86,21 @@ export function getDeviceTimeZone(): string {
   }
 }
 
-function isLocalModeSaved(): boolean {
+function isLocalModeSaved(uid?: string): boolean {
   try {
-    return localStorage.getItem(LOCAL_MODE_ENABLED_KEY) === '1';
+    return localStorage.getItem(scopedKey(LOCAL_MODE_ENABLED_KEY, uid)) === '1';
   } catch {
     return false;
   }
 }
 
-function setLocalModeSaved(enabled: boolean): void {
+function setLocalModeSaved(enabled: boolean, uid?: string): void {
   try {
+    const key = scopedKey(LOCAL_MODE_ENABLED_KEY, uid);
     if (enabled) {
-      localStorage.setItem(LOCAL_MODE_ENABLED_KEY, '1');
+      localStorage.setItem(key, '1');
     } else {
-      localStorage.removeItem(LOCAL_MODE_ENABLED_KEY);
+      localStorage.removeItem(key);
     }
   } catch {
     // Ignore storage errors
@@ -202,12 +210,12 @@ export async function fetchNotificationSettings(
     if (data.ntfyEnabled) {
       return { ...data, enabled: true, mode: 'ntfy' };
     }
-    if (isLocalModeSaved() && getBrowserNotificationPermission() === 'granted') {
+    if (isLocalModeSaved(user.uid) && getBrowserNotificationPermission() === 'granted') {
       return { ...data, enabled: true, mode: 'local' };
     }
     return { ...data, mode: 'push' };
   } catch {
-    if (isLocalModeSaved() && getBrowserNotificationPermission() === 'granted') {
+    if (isLocalModeSaved(user.uid) && getBrowserNotificationPermission() === 'granted') {
       return {
         enabled: true,
         pushEnabled: false,
@@ -278,7 +286,7 @@ export async function disableNtfyChannel(user: User): Promise<NotificationSettin
     throw new Error('Não foi possível desativar o canal automático.');
   }
   const saved = (await res.json()) as NotificationSettingsState;
-  if (!saved.enabled && isLocalModeSaved() && getBrowserNotificationPermission() === 'granted') {
+  if (!saved.enabled && isLocalModeSaved(user.uid) && getBrowserNotificationPermission() === 'granted') {
     return { ...saved, enabled: true, mode: 'local' };
   }
   return { ...saved, mode: saved.pushEnabled ? 'push' : 'local' };
@@ -325,7 +333,7 @@ export async function enableDailyMorningPush(
   }
 
   if (!isFullBackgroundPushSupported()) {
-    setLocalModeSaved(true);
+    setLocalModeSaved(true, user.uid);
     const saved = await updateNotificationSchedule(user, notifyHour, notifyMinute).catch(() => null);
     return {
       enabled: true,
@@ -345,7 +353,7 @@ export async function enableDailyMorningPush(
   try {
     registration = await getReadyServiceWorkerRegistration();
   } catch {
-    setLocalModeSaved(true);
+    setLocalModeSaved(true, user.uid);
     return enableNtfyChannel(user, appointments, notifyHour, notifyMinute);
   }
 
@@ -401,7 +409,7 @@ export async function enableDailyMorningPush(
           'O serviço push do navegador não respondeu a tempo.'
         );
       } else {
-        setLocalModeSaved(true);
+        setLocalModeSaved(true, user.uid);
         return enableNtfyChannel(user, appointments, notifyHour, notifyMinute);
       }
     }
@@ -439,7 +447,7 @@ export async function enableDailyMorningPush(
     throw new Error(errData.error || 'Não foi possível registrar este aparelho para notificações.');
   }
 
-  setLocalModeSaved(false);
+  setLocalModeSaved(false, user.uid);
   const savedState = (await subRes.json()) as NotificationSettingsState;
   return { ...savedState, mode: 'push' };
 }
@@ -475,17 +483,23 @@ export async function updateNotificationSchedule(
     throw new Error(errData.error || 'Não foi possível atualizar o horário do lembrete.');
   }
   const data = (await res.json()) as NotificationSettingsState;
-  if (!data.enabled && isLocalModeSaved() && getBrowserNotificationPermission() === 'granted') {
+  if (!data.enabled && isLocalModeSaved(user.uid) && getBrowserNotificationPermission() === 'granted') {
     return { ...data, enabled: true, mode: 'local' };
   }
   return {
     ...data,
-    mode: data.pushEnabled ? 'push' : data.ntfyEnabled ? 'ntfy' : isLocalModeSaved() ? 'local' : 'push',
+    mode: data.pushEnabled
+      ? 'push'
+      : data.ntfyEnabled
+      ? 'ntfy'
+      : isLocalModeSaved(user.uid)
+      ? 'local'
+      : 'push',
   };
 }
 
 export async function disableDailyMorningPush(user: User): Promise<void> {
-  setLocalModeSaved(false);
+  setLocalModeSaved(false, user.uid);
   let endpoint = '';
   try {
     if ('serviceWorker' in navigator) {
@@ -608,7 +622,8 @@ export async function checkLocalMorningFallbackNotification(
   appointments: Appointment[],
   enabled: boolean,
   notifyHour = 7,
-  notifyMinute = 0
+  notifyMinute = 0,
+  uid?: string
 ): Promise<void> {
   if (!enabled || typeof window === 'undefined' || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
@@ -617,8 +632,9 @@ export async function checkLocalMorningFallbackNotification(
   if (now.getHours() !== notifyHour || now.getMinutes() < notifyMinute) return;
 
   const todayIso = getTodayIsoDate();
+  const notifiedKey = scopedKey(LOCAL_NOTIFIED_DATE_KEY, uid);
   try {
-    if (localStorage.getItem(LOCAL_NOTIFIED_DATE_KEY) === todayIso) {
+    if (localStorage.getItem(notifiedKey) === todayIso) {
       return;
     }
   } catch {
@@ -658,7 +674,7 @@ export async function checkLocalMorningFallbackNotification(
         tag: `agenda-07h-${todayIso}`,
       });
     }
-    localStorage.setItem(LOCAL_NOTIFIED_DATE_KEY, todayIso);
+    localStorage.setItem(notifiedKey, todayIso);
   } catch {
     // Ignore notification display failure
   }

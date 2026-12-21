@@ -1,18 +1,19 @@
 import React, { useMemo } from 'react';
 import type { User } from 'firebase/auth';
 import {
-  AlertCircle,
   AlertTriangle,
   ArrowRight,
   Building2,
   CalendarCheck2,
   CalendarPlus,
   CheckCircle2,
+  ChevronRight,
   Clock,
   CreditCard,
   FilePlus2,
   FileText,
   Moon,
+  Search,
   Settings,
   Sun,
   TrendingUp,
@@ -24,6 +25,7 @@ import {
   Appointment,
   getStatusMeta,
   getTodayIsoDate,
+  normalizeIsoDate,
 } from '../types/agenda';
 import {
   formatCurrencyBrl,
@@ -40,6 +42,7 @@ import {
   MetricCard,
   SectionHeader,
 } from './ui/Primitives';
+import { getServiceVisual } from './ui/ServiceIcon';
 
 interface DashboardViewProps {
   user: User;
@@ -56,6 +59,7 @@ interface DashboardViewProps {
   onOpenAppointment: (item: Appointment) => void;
   onNewQuote: () => void;
   onNewClient: () => void;
+  onOpenGlobalSearch: () => void;
 }
 
 function getGreetingByHour(hour: number): string {
@@ -91,6 +95,13 @@ interface DashboardAlert {
   icon: React.ReactNode;
 }
 
+const STATUS_DOT_CLASS: Record<Appointment['status'], string> = {
+  pendente: 'bg-[#D97706]',
+  agendado: 'bg-[#2563EB] dark:bg-[#3B82F6]',
+  concluido: 'bg-[#16A34A]',
+  cancelado: 'bg-[#DC2626]',
+};
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
   user,
   company,
@@ -106,6 +117,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenAppointment,
   onNewQuote,
   onNewClient,
+  onOpenGlobalSearch,
 }) => {
   const now = new Date();
   const todayIso = getTodayIsoDate();
@@ -118,12 +130,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     'Profissional';
 
   const metrics = useMemo(() => {
-    const todayActive = items.filter(
-      (item) => item.data === todayIso && item.status !== 'cancelado'
-    );
+    const todayActive = items
+      .filter((item) => normalizeIsoDate(item.data) === todayIso && item.status !== 'cancelado')
+      .sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99'));
+
     const todayPending = todayActive.filter(
       (item) => item.status === 'pendente' || item.status === 'agendado'
     ).length;
+
+    const todayDone = todayActive.filter((item) => item.status === 'concluido').length;
+
+    const nextTodayAppointment =
+      todayActive.find(
+        (item) => item.status === 'pendente' || item.status === 'agendado'
+      ) ?? null;
 
     const approvedQuotes = quotes.filter((q) => q.status === 'aprovado');
     const approvedRevenue = approvedQuotes.reduce(
@@ -141,29 +161,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
     const sentQuotesCount = quotes.filter((q) => q.status === 'enviado').length;
 
-    const overdueAppointments = items.filter(
-      (item) =>
-        Boolean(item.data) &&
-        item.data < todayIso &&
+    const overdueAppointments = items.filter((item) => {
+      const normalized = normalizeIsoDate(item.data);
+      return (
+        Boolean(normalized) &&
+        normalized < todayIso &&
         (item.status === 'pendente' || item.status === 'agendado')
-    ).length;
+      );
+    }).length;
 
     const upcoming = items
-      .filter(
-        (item) =>
+      .filter((item) => {
+        const normalized = normalizeIsoDate(item.data);
+        return (
           (item.status === 'pendente' || item.status === 'agendado') &&
-          (!item.data || item.data >= todayIso)
-      )
-      .sort((a, b) =>
-        `${a.data || '9999'}${a.hora || '99:99'}`.localeCompare(
-          `${b.data || '9999'}${b.hora || '99:99'}`
-        )
-      )
-      .slice(0, 5);
+          (!normalized || normalized >= todayIso)
+        );
+      })
+      .sort((a, b) => {
+        const dateA = normalizeIsoDate(a.data) || '9999-99-99';
+        const dateB = normalizeIsoDate(b.data) || '9999-99-99';
+        return `${dateA} ${a.hora || '99:99'}`.localeCompare(`${dateB} ${b.hora || '99:99'}`);
+      })
+      .slice(0, 6);
 
     return {
       todayCount: todayActive.length,
       todayPending,
+      todayDone,
+      nextTodayAppointment,
       approvedCount: approvedQuotes.length,
       approvedRevenue,
       openQuotesCount: openQuotes.length,
@@ -176,7 +202,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const alerts = useMemo<DashboardAlert[]>(() => {
     const list: DashboardAlert[] = [];
-    const isPaidActive = billing?.planStatus === 'active';
+    const isPaidActive = Boolean(billing?.isExempt) || billing?.planStatus === 'active';
 
     if (metrics.overdueAppointments > 0) {
       list.push({
@@ -226,6 +252,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
 
     if (
+      billing?.gatewayConfigured &&
       trialProfile &&
       !isPaidActive &&
       trialProfile.trialActive &&
@@ -247,6 +274,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
     return list;
   }, [
+    billing?.gatewayConfigured,
+    billing?.isExempt,
     billing?.planStatus,
     company.companyName,
     metrics.overdueAppointments,
@@ -257,23 +286,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* Cabeçalho do painel */}
+      {/* Cabeçalho elegante com saudação, data e ações */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <p className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
             {dateLabel}
           </p>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] truncate mt-0.5">
             {greeting}, {displayName}
           </h1>
+          {company.companyName.trim() && (
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+              {company.companyName}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
+            onClick={onOpenGlobalSearch}
+            aria-label="Buscar atendimentos, clientes e orçamentos"
+            className="min-h-[42px] px-3.5 py-2 rounded-xl at-surface-interactive text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Search className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+            <span>Buscar</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onToggleDarkMode}
             aria-label={darkMode ? 'Ativar tema claro' : 'Ativar tema escuro'}
-            className="hidden md:inline-flex min-h-[42px] px-3 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-white dark:bg-[#172438] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] items-center gap-1.5 hover:border-[#3B82F6] transition-colors cursor-pointer"
+            className="hidden md:inline-flex min-h-[42px] px-3 py-2 rounded-xl at-surface-interactive text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] items-center gap-1.5 cursor-pointer"
           >
             {darkMode ? (
               <>
@@ -295,10 +339,85 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className="min-h-[42px]"
           >
             <Settings className="w-4 h-4" />
-            <span>Configurações</span>
+            <span className="hidden sm:inline">Configurações</span>
           </Button>
         </div>
       </div>
+
+      {/* Destaque da rotina de hoje (usando apenas dados reais) */}
+      <section
+        aria-label="Resumo da rotina de hoje"
+        className="rounded-2xl at-surface-card overflow-hidden"
+      >
+        <div className="h-1 bg-[#2563EB]" />
+        <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                Rotina de hoje
+              </p>
+              {metrics.nextTodayAppointment ? (
+                <>
+                  <p className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                    Próximo às{' '}
+                    <span className="font-mono tabular-nums">
+                      {metrics.nextTodayAppointment.hora || '--:--'}
+                    </span>{' '}
+                    · {metrics.nextTodayAppointment.nome}
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
+                    {metrics.nextTodayAppointment.srv}
+                    {metrics.nextTodayAppointment.end
+                      ? ` · ${metrics.nextTodayAppointment.end}`
+                      : ''}
+                    {metrics.todayCount > 1
+                      ? ` · ${metrics.todayPending} pendente(s) hoje`
+                      : ''}
+                  </p>
+                </>
+              ) : metrics.todayCount > 0 ? (
+                <>
+                  <p className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {metrics.todayDone} atendimento(s) concluído(s) hoje
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Todos os serviços previstos para hoje foram finalizados.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    Agenda livre hoje
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Nenhum atendimento pendente para hoje. Agende uma visita ou envie um orçamento.
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {metrics.nextTodayAppointment ? (
+              <Button
+                size="sm"
+                onClick={() => onOpenAppointment(metrics.nextTodayAppointment!)}
+              >
+                <span>Abrir próximo</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+            ) : (
+              <Button size="sm" onClick={onNewAppointment}>
+                <CalendarPlus className="w-4 h-4" />
+                <span>Agendar hoje</span>
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Indicadores reais (2x2 no celular, 4 colunas no desktop) */}
       <section aria-label="Indicadores principais">
@@ -311,7 +430,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 ? 'Sem serviços hoje'
                 : `${metrics.todayPending} pendente(s)`
             }
-            icon={<CalendarCheck2 className="w-5 h-5" />}
+            icon={<CalendarCheck2 className="w-4 h-4" />}
             tone="primary"
             onClick={() => onNavigate('agenda')}
           />
@@ -321,10 +440,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             value={formatCurrencyBrl(metrics.approvedRevenue)}
             hint={
               metrics.approvedCount === 0
-                ? 'Nenhum aprovado ainda'
+                ? 'Nenhum aprovado'
                 : `${metrics.approvedCount} aprovado(s)`
             }
-            icon={<TrendingUp className="w-5 h-5" />}
+            icon={<TrendingUp className="w-4 h-4" />}
             tone="success"
             onClick={() => onNavigate('quotes')}
           />
@@ -334,10 +453,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             value={metrics.openQuotesCount}
             hint={
               metrics.openQuotesCount === 0
-                ? 'Nenhum pendente'
+                ? 'Nenhum em aberto'
                 : formatCurrencyBrl(metrics.openQuotesTotal)
             }
-            icon={<FileText className="w-5 h-5" />}
+            icon={<FileText className="w-4 h-4" />}
             tone="warning"
             onClick={() => onNavigate('quotes')}
           />
@@ -346,7 +465,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             label="Total de clientes"
             value={clients.length}
             hint={clients.length === 0 ? 'Cadastre clientes' : 'Base cadastrada'}
-            icon={<Users className="w-5 h-5" />}
+            icon={<Users className="w-4 h-4" />}
             tone="neutral"
             onClick={() => onNavigate('clients')}
           />
@@ -357,35 +476,66 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <section aria-label="Acesso rápido" className="space-y-2.5">
         <SectionHeader title="Acesso rápido" />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-          <Button
-            variant="primary"
-            fullWidth
+          <button
+            type="button"
             onClick={onNewAppointment}
-            className="justify-start sm:justify-center"
+            className="min-h-[54px] px-4 py-3 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-[0_2px_10px_rgba(37,99,235,0.28)] flex items-center justify-between gap-3 transition-all duration-150 active:scale-[0.98] cursor-pointer"
           >
-            <CalendarPlus className="w-4 h-4 shrink-0" />
-            <span>Novo atendimento</span>
-          </Button>
+            <span className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                <CalendarPlus className="w-4 h-4" />
+              </span>
+              <span className="text-left min-w-0">
+                <span className="block text-sm font-semibold truncate">Novo atendimento</span>
+                <span className="block text-[11px] text-blue-100 truncate">
+                  Visita ou manutenção
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-blue-100 shrink-0" />
+          </button>
 
-          <Button
-            variant="secondary"
-            fullWidth
+          <button
+            type="button"
             onClick={onNewQuote}
-            className="justify-start sm:justify-center"
+            className="min-h-[54px] px-4 py-3 rounded-2xl at-surface-interactive flex items-center justify-between gap-3 active:scale-[0.98] cursor-pointer"
           >
-            <FilePlus2 className="w-4 h-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
-            <span>Novo orçamento</span>
-          </Button>
+            <span className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                <FilePlus2 className="w-4 h-4" />
+              </span>
+              <span className="text-left min-w-0">
+                <span className="block text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                  Novo orçamento
+                </span>
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Proposta comercial PDF
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+          </button>
 
-          <Button
-            variant="secondary"
-            fullWidth
+          <button
+            type="button"
             onClick={onNewClient}
-            className="justify-start sm:justify-center"
+            className="min-h-[54px] px-4 py-3 rounded-2xl at-surface-interactive flex items-center justify-between gap-3 active:scale-[0.98] cursor-pointer"
           >
-            <UserPlus className="w-4 h-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
-            <span>Novo cliente</span>
-          </Button>
+            <span className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-[#16A34A]/10 dark:bg-emerald-500/15 text-[#16A34A] dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <UserPlus className="w-4 h-4" />
+              </span>
+              <span className="text-left min-w-0">
+                <span className="block text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                  Novo cliente
+                </span>
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Cadastro e histórico
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+          </button>
         </div>
       </section>
 
@@ -396,7 +546,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             title="Próximos atendimentos"
             subtitle={
               metrics.upcoming.length > 0
-                ? 'Toque em um atendimento para ver ou editar os detalhes.'
+                ? 'Toque para abrir a ficha do atendimento, checklist ou WhatsApp.'
                 : undefined
             }
             action={
@@ -429,16 +579,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {metrics.upcoming.map((item) => {
                   const statusMeta = getStatusMeta(item.status);
                   const dateShort = formatShortDateLabel(item.data, todayIso);
+                  const serviceVisual = getServiceVisual(item.srv);
 
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => onOpenAppointment(item)}
-                      className="w-full min-h-[68px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F7FB] dark:hover:bg-[#1E2F49]/60 transition-colors cursor-pointer first:rounded-t-2xl last:rounded-b-2xl"
+                      className="w-full min-h-[70px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F8FAFD] dark:hover:bg-[#1D2D46]/70 transition-colors cursor-pointer first:rounded-t-2xl last:rounded-b-2xl group"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-14 shrink-0 text-left">
+                        <div className="w-13 shrink-0 text-left">
                           <p className="font-mono tabular-nums text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                             {item.hora || '--:--'}
                           </p>
@@ -447,8 +598,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           </p>
                         </div>
 
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${serviceVisual.tintClass}`}
+                        >
+                          {serviceVisual.icon}
+                        </div>
+
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                          <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors truncate">
                             {item.nome}
                           </p>
                           <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -459,10 +616,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className={`text-xs font-semibold ${statusMeta.textClass}`}>
-                          {statusMeta.label}
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${STATUS_DOT_CLASS[item.status]}`}
+                            aria-hidden="true"
+                          />
+                          <span className={statusMeta.textClass}>{statusMeta.label}</span>
                         </span>
-                        <ArrowRight className="w-4 h-4 text-slate-400" />
+                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                       </div>
                     </button>
                   );
@@ -488,7 +649,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                     {items.length === 0 && quotes.length === 0
-                      ? 'Comece cadastrando seu primeiro atendimento ou orçamento pelos botões de acesso rápido.'
+                      ? 'Comece cadastrando seu primeiro atendimento ou orçamento pelos atalhos acima.'
                       : 'Nenhum atendimento atrasado ou pendência crítica encontrada.'}
                   </p>
                 </div>
@@ -500,7 +661,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <Card key={alert.id} className="p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-2.5 min-w-0">
-                      <div className="mt-0.5">{alert.icon}</div>
+                      <div className="w-8 h-8 rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] flex items-center justify-center shrink-0 mt-0.5">
+                        {alert.icon}
+                      </div>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           {alert.title}
@@ -514,7 +677,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <button
                       type="button"
                       onClick={alert.onClick}
-                      className="min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/10 dark:hover:bg-[#3B82F6]/15 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/10 dark:hover:bg-[#3B82F6]/15 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {alert.actionLabel}
                     </button>
@@ -524,18 +687,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           )}
 
-          {/* Resumo rápido do dia */}
+          {/* Resumo consolidado real */}
           <Card>
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <Clock className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
+                <span className="w-8 h-8 rounded-xl bg-[#EEF3FA] dark:bg-[#1D2D46] text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                  <CalendarCheck2 className="w-4 h-4" />
+                </span>
                 <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
-                  Total registrado: <strong className="font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]">{items.length}</strong> atendimento(s) · <strong className="font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]">{quotes.length}</strong> orçamento(s)
+                  Base registrada:{' '}
+                  <strong className="font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]">
+                    {items.length}
+                  </strong>{' '}
+                  atendimento(s) ·{' '}
+                  <strong className="font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]">
+                    {quotes.length}
+                  </strong>{' '}
+                  orçamento(s)
                 </p>
               </div>
-              {alerts.some((a) => a.tone === 'warning') && (
-                <AlertCircle className="w-4 h-4 text-[#D97706] shrink-0" />
-              )}
             </div>
           </Card>
         </div>

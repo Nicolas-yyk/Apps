@@ -1,5 +1,12 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowUpRight,
+  CheckCircle2,
+  Info,
+  X,
+} from 'lucide-react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md';
@@ -12,11 +19,11 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const BUTTON_VARIANT_MAP: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#2563EB] hover:bg-[#1D4ED8] text-white border border-transparent shadow-xs',
+    'bg-[#2563EB] hover:bg-[#1D4ED8] text-white border border-transparent shadow-[0_1px_2px_rgba(37,99,235,0.28),0_4px_12px_-4px_rgba(37,99,235,0.35)]',
   secondary:
-    'bg-white dark:bg-[#172438] text-[#0F172A] dark:text-[#F1F5F9] border border-[#DCE4F0] dark:border-[#24354F] hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49]',
+    'bg-white dark:bg-[#172438] text-[#0F172A] dark:text-[#F1F5F9] border border-[#DCE4F0] dark:border-[#24354F] hover:bg-[#F8FAFD] dark:hover:bg-[#1D2D46] hover:border-[#C5D3E8] dark:hover:border-[#33496B] shadow-[0_1px_2px_rgba(15,23,42,0.03)]',
   ghost:
-    'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49]',
+    'bg-transparent text-slate-600 dark:text-slate-300 border border-transparent hover:bg-[#EEF3FA] dark:hover:bg-[#1D2D46]',
   danger:
     'bg-rose-50 dark:bg-rose-950/40 text-[#DC2626] dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-100 dark:hover:bg-rose-950/60',
 };
@@ -61,9 +68,7 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   return (
     <section
-      className={`rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] ${
-        padded ? 'p-4 sm:p-5' : ''
-      } ${className}`}
+      className={`rounded-2xl at-surface-card ${padded ? 'p-4 sm:p-5' : ''} ${className}`}
     >
       {children}
     </section>
@@ -73,22 +78,29 @@ export const Card: React.FC<CardProps> = ({
 interface PageHeaderProps {
   title: string;
   subtitle?: string;
+  eyebrow?: string;
   action?: React.ReactNode;
 }
 
 export const PageHeader: React.FC<PageHeaderProps> = ({
   title,
   subtitle,
+  eyebrow,
   action,
 }) => {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0 space-y-0.5">
+        {eyebrow && (
+          <p className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+            {eyebrow}
+          </p>
+        )}
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {subtitle}
           </p>
         )}
@@ -112,7 +124,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+        <h2 className="text-sm sm:text-base font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] truncate">
           {title}
         </h2>
         {subtitle && (
@@ -139,7 +151,7 @@ const METRIC_ICON_TONE: Record<NonNullable<MetricCardProps['tone']>, string> = {
   primary: 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#2563EB] dark:text-[#60A5FA]',
   success: 'bg-[#16A34A]/10 dark:bg-emerald-500/15 text-[#16A34A] dark:text-emerald-400',
   warning: 'bg-[#D97706]/10 dark:bg-amber-500/15 text-[#D97706] dark:text-amber-400',
-  neutral: 'bg-[#EEF3FA] dark:bg-[#0B1220] text-slate-700 dark:text-slate-300',
+  neutral: 'bg-[#EEF3FA] dark:bg-[#1D2D46] text-slate-700 dark:text-slate-300',
 };
 
 export const MetricCard: React.FC<MetricCardProps> = ({
@@ -151,24 +163,32 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   onClick,
 }) => {
   const content = (
-    <div className="flex items-start justify-between gap-3 text-left">
-      <div className="min-w-0 space-y-1">
-        <p className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate">
+    <div className="flex flex-col justify-between gap-3 text-left h-full">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">
           {label}
         </p>
+        <div
+          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${METRIC_ICON_TONE[tone]}`}
+        >
+          {icon}
+        </div>
+      </div>
+
+      <div className="min-w-0 space-y-0.5">
         <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-[#0F172A] dark:text-[#F1F5F9] truncate">
           {value}
         </p>
         {hint && (
-          <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
-            {hint}
-          </p>
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+              {hint}
+            </p>
+            {onClick && (
+              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors shrink-0" />
+            )}
+          </div>
         )}
-      </div>
-      <div
-        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${METRIC_ICON_TONE[tone]}`}
-      >
-        {icon}
       </div>
     </div>
   );
@@ -178,18 +198,14 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       <button
         type="button"
         onClick={onClick}
-        className="w-full rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-4 hover:border-[#3B82F6] dark:hover:border-[#3B82F6] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+        className="group w-full rounded-2xl at-surface-interactive p-4 cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
       >
         {content}
       </button>
     );
   }
 
-  return (
-    <div className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-4">
-      {content}
-    </div>
-  );
+  return <div className="rounded-2xl at-surface-card p-4">{content}</div>;
 };
 
 interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -226,7 +242,7 @@ export const InputField: React.FC<InputFieldProps> = ({
           id={id}
           className={`w-full min-h-[44px] ${
             leadingIcon ? 'pl-10 pr-3.5' : 'px-3.5'
-          } py-2.5 rounded-xl border bg-[#F4F7FB] dark:bg-[#0B1220] text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] dark:focus:ring-[#3B82F6] ${
+          } py-2.5 rounded-xl border bg-[#F4F7FB] dark:bg-[#0B1220] text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB] dark:focus:ring-[#3B82F6] ${
             error
               ? 'border-[#DC2626] dark:border-rose-500'
               : 'border-[#DCE4F0] dark:border-[#24354F]'
@@ -255,17 +271,17 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   action,
 }) => {
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] px-5 py-8 sm:py-10 text-center flex flex-col items-center">
-      <div className="w-11 h-11 rounded-xl bg-[#EEF3FA] dark:bg-[#0B1220] text-[#2563EB] dark:text-[#3B82F6] flex items-center justify-center mb-3">
+    <div className="rounded-2xl at-surface-card px-5 py-9 sm:py-11 text-center flex flex-col items-center">
+      <div className="w-12 h-12 rounded-2xl bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center mb-3.5">
         {icon}
       </div>
-      <h3 className="text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+      <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
         {title}
       </h3>
-      <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-sm leading-relaxed">
+      <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-sm leading-relaxed">
         {description}
       </p>
-      {action && <div className="mt-4">{action}</div>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 };
@@ -281,11 +297,11 @@ interface FeedbackBannerProps {
 
 const FEEDBACK_TONE_CLASSES: Record<FeedbackTone, string> = {
   success:
-    'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60 text-emerald-900 dark:text-emerald-200',
+    'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60 text-emerald-900 dark:text-emerald-200',
   warning:
-    'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200',
+    'bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200',
   error:
-    'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 text-rose-900 dark:text-rose-200',
+    'bg-rose-50/90 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 text-rose-900 dark:text-rose-200',
   info:
     'bg-[#EEF3FA] dark:bg-[#172438] border-[#DCE4F0] dark:border-[#24354F] text-[#0F172A] dark:text-[#F1F5F9]',
 };
@@ -339,7 +355,7 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ lines = 3 }) =
       {Array.from({ length: lines }).map((_, idx) => (
         <div
           key={idx}
-          className="h-16 rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] opacity-70"
+          className="h-16 rounded-2xl at-surface-card opacity-70"
         />
       ))}
     </div>

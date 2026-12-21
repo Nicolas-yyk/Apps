@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Share, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { ModalPortal } from './ui/ModalPortal';
 
 const DISMISS_BANNER_KEY = 'agenda-tecnica-install-banner-dismissed';
 
@@ -29,8 +30,9 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs sm:p-4"
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="install-guide-title"
@@ -38,13 +40,17 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-6 shadow-xl pb-safe">
+      <div className="animate-modal-enter w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-6 shadow-2xl pb-safe">
+        <div className="sm:hidden flex justify-center -mt-2 mb-3">
+          <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+        </div>
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <img
-              src="/assets/aistudio/nk_icone_fundo_preto_redondo_ac7afd34.png"
-              alt="Logo NK"
-              className="w-8 h-8 rounded-full object-cover ring-1 ring-amber-400/40 shrink-0"
+              src="/src/assets/images/agenda_tecnica_icon_1797606803508.jpg"
+              alt="Agenda Técnica"
+              referrerPolicy="no-referrer"
+              className="w-8 h-8 rounded-xl object-cover ring-1 ring-[#2563EB]/30 dark:ring-[#3B82F6]/40 shadow-sm shrink-0"
             />
             <h3
               id="install-guide-title"
@@ -61,7 +67,7 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar guia"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-[#EEF3FA] dark:hover:bg-[#1E2F49] cursor-pointer"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-[#EEF3FA] dark:hover:bg-[#1D2D46] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -132,6 +138,7 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
         </button>
       </div>
     </div>
+    </ModalPortal>
   );
 };
 
@@ -147,7 +154,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
     return null;
   }
 
-  const baseClass = `inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] text-white font-semibold transition-colors hover:bg-[#1D4ED8] whitespace-nowrap shrink-0 cursor-pointer ${
+  const baseClass = `inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] text-white font-semibold transition-all duration-150 active:scale-[0.98] hover:bg-[#1D4ED8] whitespace-nowrap shrink-0 cursor-pointer ${
     compact ? 'min-h-[40px] px-3 text-xs' : 'min-h-[44px] px-4 py-2.5 text-sm'
   }`;
 
@@ -234,8 +241,8 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ variant = 'b
       <div
         className={
           variant === 'card'
-            ? 'rounded-2xl bg-[#0B1220] dark:bg-[#172438] text-white border border-[#24354F] p-4 flex items-center justify-between gap-3'
-            : 'bg-[#0B1220] dark:bg-[#172438] text-white border-b border-[#24354F]'
+            ? 'rounded-2xl at-surface-card px-4 py-3 flex items-center justify-between gap-3'
+            : 'bg-white dark:bg-[#172438] border-b border-[#DCE4F0] dark:border-[#24354F]'
         }
       >
         <div
@@ -247,21 +254,22 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ variant = 'b
         >
           <div className="flex items-center gap-3 min-w-0">
             <img
-              src="/assets/aistudio/nk_icone_fundo_preto_redondo_ac7afd34.png"
-              alt="Logo NK"
-              className="w-9 h-9 rounded-full object-cover ring-1 ring-amber-400/50 shrink-0"
+              src="/src/assets/images/agenda_tecnica_icon_1797606803508.jpg"
+              alt="Agenda Técnica"
+              referrerPolicy="no-referrer"
+              className="w-9 h-9 rounded-xl object-cover ring-1 ring-[#2563EB]/30 dark:ring-[#3B82F6]/40 shadow-sm shrink-0"
             />
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-semibold text-white truncate">
+              <p className="text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                 Instale o app Agenda Técnica
               </p>
-              <p className="text-[11px] sm:text-xs text-slate-300 truncate">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
                 Abra direto da tela inicial em tela cheia e acesse rápido.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {!isInstallable && isInIframe ? (
               <a
                 href={typeof window !== 'undefined' ? window.location.href : '/'}
@@ -282,7 +290,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ variant = 'b
               type="button"
               onClick={handleDismiss}
               aria-label="Dispensar aviso de instalação"
-              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-[#EEF3FA] dark:hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

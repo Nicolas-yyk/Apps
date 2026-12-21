@@ -1,12 +1,16 @@
 import JSZip from 'jszip';
 
+export type ApkMode = 'online' | 'offline';
+
 export interface ApkConfig {
+  mode: ApkMode;
   appName: string;
   packageId: string;
   versionName: string;
   versionCode: number;
   themeColor: string;
-  htmlContent: string;
+  appUrl?: string;
+  htmlContent?: string;
 }
 
 const MIPMAP_DENSITIES: ReadonlyArray<{ folder: string; size: number }> = [
@@ -27,7 +31,32 @@ function escapeXml(str: string): string {
 }
 
 function escapeKotlinString(str: string): string {
-  return str.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  return str.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '\\$');
+}
+
+export function isValidAndroidPackageId(pkg: string): boolean {
+  return /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(pkg.trim());
+}
+
+export function isValidAppUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function getDefaultPublishedAppUrl(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    const origin = window.location.origin;
+    if (origin.startsWith('https://') || origin.startsWith('http://')) {
+      return origin;
+    }
+  }
+  return 'https://ais-pre-vsmv2jagswqr43qparm2oy-411006051149.us-west2.run.app';
 }
 
 async function renderLauncherIconBlob(
@@ -57,45 +86,61 @@ async function renderLauncherIconBlob(
   }
   ctx.clip();
 
-  ctx.fillStyle = themeColor || '#1f5fd6';
-  ctx.fillRect(0, 0, size, size);
+  let drewRasterIcon = false;
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('icon_load_failed'));
+      image.src = '/pwa-512x512.png';
+    });
+    ctx.drawImage(img, 0, 0, size, size);
+    drewRasterIcon = true;
+  } catch {
+    drewRasterIcon = false;
+  }
 
-  const cardW = size * 0.52;
-  const cardH = size * 0.48;
-  const cardX = (size - cardW) / 2;
-  const cardY = size * 0.3;
-  const cardR = size * 0.07;
+  if (!drewRasterIcon) {
+    ctx.fillStyle = themeColor || '#2563EB';
+    ctx.fillRect(0, 0, size, size);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.roundRect(cardX, cardY, cardW, cardH, cardR);
-  ctx.fill();
+    const cardW = size * 0.52;
+    const cardH = size * 0.48;
+    const cardX = (size - cardW) / 2;
+    const cardY = size * 0.3;
+    const cardR = size * 0.07;
 
-  ctx.fillStyle = '#dbeafe';
-  ctx.beginPath();
-  ctx.roundRect(cardX, cardY, cardW, cardH * 0.28, [cardR, cardR, 0, 0]);
-  ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, cardR);
+    ctx.fill();
 
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = Math.max(2, size * 0.055);
-  ctx.lineCap = 'round';
-  const pinY1 = size * 0.23;
-  const pinY2 = size * 0.34;
-  ctx.beginPath();
-  ctx.moveTo(size * 0.38, pinY1);
-  ctx.lineTo(size * 0.38, pinY2);
-  ctx.moveTo(size * 0.62, pinY1);
-  ctx.lineTo(size * 0.62, pinY2);
-  ctx.stroke();
+    ctx.fillStyle = '#dbeafe';
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH * 0.28, [cardR, cardR, 0, 0]);
+    ctx.fill();
 
-  ctx.strokeStyle = themeColor || '#1f5fd6';
-  ctx.lineWidth = Math.max(2, size * 0.065);
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(size * 0.37, size * 0.58);
-  ctx.lineTo(size * 0.46, size * 0.67);
-  ctx.lineTo(size * 0.64, size * 0.49);
-  ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(2, size * 0.055);
+    ctx.lineCap = 'round';
+    const pinY1 = size * 0.23;
+    const pinY2 = size * 0.34;
+    ctx.beginPath();
+    ctx.moveTo(size * 0.38, pinY1);
+    ctx.lineTo(size * 0.38, pinY2);
+    ctx.moveTo(size * 0.62, pinY1);
+    ctx.lineTo(size * 0.62, pinY2);
+    ctx.stroke();
+
+    ctx.strokeStyle = themeColor || '#2563EB';
+    ctx.lineWidth = Math.max(2, size * 0.065);
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(size * 0.37, size * 0.58);
+    ctx.lineTo(size * 0.46, size * 0.67);
+    ctx.lineTo(size * 0.64, size * 0.49);
+    ctx.stroke();
+  }
 
   ctx.restore();
 
@@ -105,18 +150,356 @@ async function renderLauncherIconBlob(
   return new Uint8Array(buffer);
 }
 
-export function isValidAndroidPackageId(pkg: string): boolean {
-  return /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(pkg.trim());
+function buildOfflineFallbackHtml(appName: string, themeColor: string): string {
+  const safeTitle = escapeXml(appName);
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeTitle} — Sem conexão</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0B1220;
+      color: #F1F5F9;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: #172438;
+      border: 1px solid #24354F;
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .badge {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 16px;
+      border-radius: 16px;
+      background: ${themeColor}22;
+      color: #60A5FA;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+    }
+    h1 { font-size: 19px; margin-bottom: 8px; }
+    p { font-size: 14px; color: #94A3B8; line-height: 1.5; margin-bottom: 22px; }
+    button {
+      width: 100%;
+      min-height: 46px;
+      border: none;
+      border-radius: 12px;
+      background: ${themeColor};
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">&#9888;</div>
+    <h1>Sem conexão com a internet</h1>
+    <p>Verifique sua rede Wi-Fi ou dados móveis e toque abaixo para abrir o ${safeTitle}.</p>
+    <button onclick="if (window.AndroidBridge && window.AndroidBridge.reloadApp) { window.AndroidBridge.reloadApp(); } else { location.reload(); }">
+      Tentar novamente
+    </button>
+  </div>
+</body>
+</html>
+`;
+}
+
+function buildMainActivityKotlin(params: {
+  pkg: string;
+  mode: ApkMode;
+  safeColor: string;
+  appUrl: string;
+}): string {
+  const { pkg, mode, safeColor, appUrl } = params;
+  const isOnline = mode === 'online';
+  const startUrlLiteral = isOnline
+    ? `"${escapeKotlinString(appUrl)}"`
+    : `"file:///android_asset/index.html"`;
+
+  let allowedHost = '';
+  if (isOnline) {
+    try {
+      allowedHost = new URL(appUrl).hostname.toLowerCase();
+    } catch {
+      allowedHost = '';
+    }
+  }
+
+  const onlineHelpers = isOnline
+    ? `
+    private val appStartUrl = ${startUrlLiteral}
+    private val appHost = "${escapeKotlinString(allowedHost)}"
+
+    private fun shouldOpenInsideWebView(uri: Uri): Boolean {
+        val scheme = uri.scheme?.lowercase() ?: return false
+        if (scheme == "file" || scheme == "about" || scheme == "blob" || scheme == "data") {
+            return true
+        }
+        val host = uri.host?.lowercase() ?: return false
+        if (appHost.isNotEmpty() && (host == appHost || host.endsWith(".$appHost"))) {
+            return true
+        }
+        return host.endsWith(".firebaseapp.com") ||
+            host.endsWith(".web.app") ||
+            host.endsWith(".googleapis.com") ||
+            host.endsWith(".gstatic.com")
+    }`
+    : '';
+
+  const overrideUrlBody = isOnline
+    ? `val uri = request?.url ?: return false
+                if (shouldOpenInsideWebView(uri)) {
+                    return false
+                }
+                return try {
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    true
+                } catch (_: Exception) {
+                    false
+                }`
+    : `val uri = request?.url ?: return false
+                val scheme = uri.scheme?.lowercase() ?: return false
+                if (scheme == "file" || scheme == "about") {
+                    return false
+                }
+                return try {
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    true
+                } catch (_: Exception) {
+                    false
+                }`;
+
+  const errorHandler = isOnline
+    ? `
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: android.webkit.WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true) {
+                    view?.loadUrl("file:///android_asset/offline.html")
+                }
+            }`
+    : '';
+
+  const reloadBridgeMethod = isOnline
+    ? `
+        @JavascriptInterface
+        fun reloadApp() {
+            runOnUiThread {
+                webView.loadUrl(appStartUrl)
+            }
+        }`
+    : '';
+
+  return `package ${pkg}
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import java.nio.charset.StandardCharsets
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var webView: WebView
+    private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingBackupContent: String? = null
+${onlineHelpers}
+
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val callback = fileUploadCallback
+            fileUploadCallback = null
+            if (callback == null) return@registerForActivityResult
+            val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+            callback.onReceiveValue(uris)
+        }
+
+    private val createBackupLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val content = pendingBackupContent
+            pendingBackupContent = null
+            if (result.resultCode == Activity.RESULT_OK && content != null) {
+                result.data?.data?.let { uri ->
+                    try {
+                        contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(content.toByteArray(StandardCharsets.UTF_8))
+                        }
+                        Toast.makeText(this, "Backup salvo com sucesso.", Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "Não foi possível salvar o backup.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        window.statusBarColor = Color.parseColor("${safeColor}")
+
+        webView = WebView(this)
+        setContentView(webView)
+
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.setAcceptCookie(true)
+        cookieManager.setAcceptThirdPartyCookies(webView, true)
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            allowFileAccess = true
+            javaScriptCanOpenWindowsAutomatically = true
+            loadWithOverviewMode = true
+            useWideViewPort = true
+            cacheMode = WebSettings.LOAD_DEFAULT
+            ${isOnline ? 'mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE' : ''}
+        }
+
+        webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): Boolean {
+                ${overrideUrlBody}
+            }
+${errorHandler}
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                val bridgeScript = """
+                    (function() {
+                      if (window.__androidBlobHooked) return;
+                      window.__androidBlobHooked = true;
+                      const origClick = HTMLAnchorElement.prototype.click;
+                      HTMLAnchorElement.prototype.click = function() {
+                        if (this.href && this.href.startsWith('blob:') && this.download && window.AndroidBridge) {
+                          const filename = this.download;
+                          fetch(this.href)
+                            .then(function(r) { return r.text(); })
+                            .then(function(text) { window.AndroidBridge.saveBackupFile(filename, text); })
+                            .catch(function() {});
+                          return;
+                        }
+                        return origClick.apply(this, arguments);
+                      };
+                    })();
+                """.trimIndent()
+                view?.evaluateJavascript(bridgeScript, null)
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                fileUploadCallback?.onReceiveValue(null)
+                fileUploadCallback = filePathCallback
+                val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                return try {
+                    fileChooserLauncher.launch(intent)
+                    true
+                } catch (_: Exception) {
+                    fileUploadCallback = null
+                    false
+                }
+            }
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) {
+                    webView.goBack()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
+        webView.loadUrl(${isOnline ? 'appStartUrl' : startUrlLiteral})
+    }
+
+    inner class AndroidBridge {
+        @JavascriptInterface
+        fun saveBackupFile(filename: String, content: String) {
+            runOnUiThread {
+                pendingBackupContent = content
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_TITLE, filename)
+                }
+                try {
+                    createBackupLauncher.launch(intent)
+                } catch (_: Exception) {
+                    pendingBackupContent = null
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Não foi possível abrir o gerenciador de arquivos.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+${reloadBridgeMethod}
+    }
+}
+`;
 }
 
 export async function generateAndroidApkProjectZip(config: ApkConfig): Promise<Blob> {
   const zip = new JSZip();
+  const mode: ApkMode = config.mode === 'offline' ? 'offline' : 'online';
   const pkg = config.packageId.trim();
   const pkgPath = pkg.replace(/\./g, '/');
   const safeName = config.appName.trim() || 'Agenda Técnica';
-  const safeVersionName = config.versionName.trim() || '1.0.0';
+  const safeVersionName = config.versionName.trim() || '2.1.0';
   const safeVersionCode = Math.max(1, Math.floor(config.versionCode || 1));
-  const safeColor = /^#[0-9a-fA-F]{6}$/.test(config.themeColor) ? config.themeColor : '#1f5fd6';
+  const safeColor = /^#[0-9a-fA-F]{6}$/.test(config.themeColor) ? config.themeColor : '#2563EB';
+  const appUrl = (config.appUrl || getDefaultPublishedAppUrl()).trim();
+  const allowCleartext = mode === 'online' && appUrl.startsWith('http://');
 
   zip.file(
     'settings.gradle.kts',
@@ -221,6 +604,8 @@ dependencies {
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
         <intent>
@@ -235,6 +620,10 @@ dependencies {
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
     </queries>
 
     <application
@@ -243,6 +632,7 @@ dependencies {
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="${allowCleartext ? 'true' : 'false'}"
         android:theme="@style/Theme.AgendaTecnica">
         <activity
             android:name=".MainActivity"
@@ -288,185 +678,22 @@ dependencies {
 
   zip.file(
     `app/src/main/kotlin/${pkgPath}/MainActivity.kt`,
-    `package ${pkg}
-
-import android.annotation.SuppressLint
-import android.app.Activity
-import android.content.Intent
-import android.graphics.Color
-import android.net.Uri
-import android.os.Bundle
-import android.webkit.JavascriptInterface
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import java.nio.charset.StandardCharsets
-
-class MainActivity : AppCompatActivity() {
-
-    private lateinit var webView: WebView
-    private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
-    private var pendingBackupContent: String? = null
-
-    private val fileChooserLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val callback = fileUploadCallback
-            fileUploadCallback = null
-            if (callback == null) return@registerForActivityResult
-            val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
-            callback.onReceiveValue(uris)
-        }
-
-    private val createBackupLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val content = pendingBackupContent
-            pendingBackupContent = null
-            if (result.resultCode == Activity.RESULT_OK && content != null) {
-                result.data?.data?.let { uri ->
-                    try {
-                        contentResolver.openOutputStream(uri)?.use { stream ->
-                            stream.write(content.toByteArray(StandardCharsets.UTF_8))
-                        }
-                        Toast.makeText(this, "Backup salvo com sucesso.", Toast.LENGTH_SHORT).show()
-                    } catch (e: Exception) {
-                        Toast.makeText(this, "Não foi possível salvar o backup.", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-        }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        window.statusBarColor = Color.parseColor("${safeColor}")
-
-        webView = WebView(this)
-        setContentView(webView)
-
-        webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            allowFileAccess = true
-            cacheMode = WebSettings.LOAD_DEFAULT
-        }
-
-        webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
-
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(
-                view: WebView?,
-                request: WebResourceRequest?
-            ): Boolean {
-                val uri = request?.url ?: return false
-                val scheme = uri.scheme?.lowercase() ?: return false
-                if (scheme == "file" || scheme == "about") {
-                    return false
-                }
-                return try {
-                    startActivity(Intent(Intent.ACTION_VIEW, uri))
-                    true
-                } catch (_: Exception) {
-                    false
-                }
-            }
-
-            override fun onPageFinished(view: WebView?, url: String?) {
-                super.onPageFinished(view, url)
-                val bridgeScript = """
-                    (function() {
-                      if (window.__androidBlobHooked) return;
-                      window.__androidBlobHooked = true;
-                      const origClick = HTMLAnchorElement.prototype.click;
-                      HTMLAnchorElement.prototype.click = function() {
-                        if (this.href && this.href.startsWith('blob:') && this.download && window.AndroidBridge) {
-                          const filename = this.download;
-                          fetch(this.href)
-                            .then(function(r) { return r.text(); })
-                            .then(function(text) { window.AndroidBridge.saveBackupFile(filename, text); })
-                            .catch(function() {});
-                          return;
-                        }
-                        return origClick.apply(this, arguments);
-                      };
-                    })();
-                """.trimIndent()
-                view?.evaluateJavascript(bridgeScript, null)
-            }
-        }
-
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onShowFileChooser(
-                webView: WebView?,
-                filePathCallback: ValueCallback<Array<Uri>>?,
-                fileChooserParams: FileChooserParams?
-            ): Boolean {
-                fileUploadCallback?.onReceiveValue(null)
-                fileUploadCallback = filePathCallback
-                val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/json"
-                }
-                return try {
-                    fileChooserLauncher.launch(intent)
-                    true
-                } catch (_: Exception) {
-                    fileUploadCallback = null
-                    false
-                }
-            }
-        }
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                }
-            }
-        })
-
-        webView.loadUrl("file:///android_asset/index.html")
-    }
-
-    inner class AndroidBridge {
-        @JavascriptInterface
-        fun saveBackupFile(filename: String, content: String) {
-            runOnUiThread {
-                pendingBackupContent = content
-                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/json"
-                    putExtra(Intent.EXTRA_TITLE, filename)
-                }
-                try {
-                    createBackupLauncher.launch(intent)
-                } catch (_: Exception) {
-                    pendingBackupContent = null
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Não foi possível abrir o gerenciador de arquivos.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }
-    }
-}
-`
+    buildMainActivityKotlin({
+      pkg,
+      mode,
+      safeColor,
+      appUrl,
+    })
   );
 
-  zip.file('app/src/main/assets/index.html', config.htmlContent);
+  if (mode === 'online') {
+    zip.file(
+      'app/src/main/assets/offline.html',
+      buildOfflineFallbackHtml(safeName, safeColor)
+    );
+  } else {
+    zip.file('app/src/main/assets/index.html', config.htmlContent || '');
+  }
 
   for (const density of MIPMAP_DENSITIES) {
     const squareBytes = await renderLauncherIconBlob(density.size, safeColor, false);
@@ -513,23 +740,32 @@ jobs:
 `
   );
 
+  const modeSummary =
+    mode === 'online'
+      ? `Este pacote carrega o endereço oficial publicado (${appUrl}) com atualizações automáticas sem precisar gerar novo APK, além de tela offline amigável, suporte a Backup/Restauração JSON nativo e abertura automática de WhatsApp e Google Maps.`
+      : `Este pacote contém o arquivo HTML embutido em \`app/src/main/assets/index.html\`, suporte a \`localStorage\`, Backup/Restauração de JSON nativo, links externos para WhatsApp e Google Maps e ícones em 5 densidades.`;
+
   zip.file(
     'README.md',
     `# ${safeName} — Projeto Android (APK)
 
-Este pacote contém o projeto Android completo com o arquivo HTML embutido em \`app/src/main/assets/index.html\`, suporte a \`localStorage\`, Backup/Restauração de JSON nativo, links externos para WhatsApp e Google Maps e ícones em todas as resoluções.
+Modo selecionado: **${mode === 'online' ? 'Online (atualização automática)' : 'HTML Offline embutido'}**
+Versão inicial: **v${safeVersionName} (build ${safeVersionCode})**
+Pacote Android: \`${pkg}\`
 
-## Opção 1: Gerar o .apk na nuvem (sem instalar nada no PC)
+${modeSummary}
+
+## Opção 1: Gerar o .apk na nuvem (GitHub Actions — sem instalar nada no PC)
 1. Crie um repositório no GitHub e envie todos os arquivos deste ZIP.
-2. Abra a aba **Actions** do repositório no GitHub.
-3. Execute o workflow **Gerar APK Android** (ou aguarde o push terminar).
-4. Ao finalizar, baixe o artefato **agenda-tecnica-apk** contendo o arquivo \`app-debug.apk\`.
+2. Abra a aba **Actions** do repositório.
+3. Execute o workflow **Gerar APK Android** (ou aguarde o término automático após o envio).
+4. Ao finalizar, baixe o artefato **agenda-tecnica-apk** com o arquivo \`app-debug.apk\`.
 5. Envie o \`app-debug.apk\` para o celular Android e toque para instalar.
 
 ## Opção 2: Gerar o .apk no Android Studio
 1. Abra esta pasta no **Android Studio**.
 2. Aguarde a sincronização do Gradle.
-3. No menu superior, clique em **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+3. Clique em **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
 4. O arquivo gerado estará em \`app/build/outputs/apk/debug/app-debug.apk\`.
 `
   );

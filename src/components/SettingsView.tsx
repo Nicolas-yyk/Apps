@@ -33,6 +33,7 @@ import {
   parseBackupImport,
 } from '../types/agenda';
 import { compressLogoFileToDataUrl, type CompanyProfile } from '../types/quotes';
+import { UpdateStatusCard } from './UpdateControls';
 import { Button, FeedbackBanner, PageHeader } from './ui/Primitives';
 
 export type AgendaViewMode = 'list' | 'calendar';
@@ -57,6 +58,7 @@ interface SettingsViewProps {
   onSignOut: () => Promise<void>;
   openedFromQuotes?: boolean;
   onReturnToQuotes?: () => void;
+  onOpenApkExport?: () => void;
 }
 
 function formatTimeValue(hour: number, minute: number): string {
@@ -93,6 +95,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSignOut,
   openedFromQuotes = false,
   onReturnToQuotes,
+  onOpenApkExport,
 }) => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -104,7 +107,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (notificationSettings) {
       return formatTimeValue(notificationSettings.notifyHour, notificationSettings.notifyMinute);
     }
-    const pref = loadPreferredReminderTime();
+    const pref = loadPreferredReminderTime(user.uid);
     return formatTimeValue(pref.hour, pref.minute);
   });
 
@@ -124,12 +127,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const { isInstallable, isInstalled, isInIframe, install } = usePWAInstall();
 
   useEffect(() => {
-    if (!notificationSettings) return;
+    if (!notificationSettings) {
+      const pref = loadPreferredReminderTime(user.uid);
+      setReminderTime(formatTimeValue(pref.hour, pref.minute));
+      return;
+    }
     setReminderTime(
       formatTimeValue(notificationSettings.notifyHour, notificationSettings.notifyMinute)
     );
-    savePreferredReminderTime(notificationSettings.notifyHour, notificationSettings.notifyMinute);
-  }, [notificationSettings?.notifyHour, notificationSettings?.notifyMinute]);
+    savePreferredReminderTime(
+      notificationSettings.notifyHour,
+      notificationSettings.notifyMinute,
+      user.uid
+    );
+  }, [user.uid, notificationSettings?.notifyHour, notificationSettings?.notifyMinute]);
 
   useEffect(() => {
     setCompanyName(company.companyName);
@@ -158,7 +169,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleEnableNotif = async () => {
     const { hour, minute } = parseTimeValue(reminderTime);
-    savePreferredReminderTime(hour, minute);
+    savePreferredReminderTime(hour, minute, user.uid);
     setNotifBusy(true);
     setNotifError(null);
     setNotifStatus(null);
@@ -176,7 +187,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleEnableDirectPhone = async () => {
     const { hour, minute } = parseTimeValue(reminderTime);
-    savePreferredReminderTime(hour, minute);
+    savePreferredReminderTime(hour, minute, user.uid);
     setNotifBusy(true);
     setNotifError(null);
     setNotifStatus(null);
@@ -195,7 +206,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleTimeChange = async (nextTime: string) => {
     setReminderTime(nextTime);
     const { hour, minute } = parseTimeValue(nextTime);
-    savePreferredReminderTime(hour, minute);
+    savePreferredReminderTime(hour, minute, user.uid);
     if (!notifActive) return;
     setNotifBusy(true);
     setNotifError(null);
@@ -381,7 +392,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-6 space-y-5">
           {/* Notificações automáticas */}
-          <section className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-4">
+          <section className="rounded-2xl at-surface-card p-5 sm:p-6 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
                 {notifActive ? <BellRing className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
@@ -533,7 +544,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </section>
 
           {/* Aparência e Agenda */}
-          <section className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-4">
+          <section className="rounded-2xl at-surface-card p-5 sm:p-6 space-y-4">
             <div>
               <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Aparência e Agenda
@@ -613,7 +624,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </section>
 
           {/* Dados e Backup */}
-          <section className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-4">
+          <section className="rounded-2xl at-surface-card p-5 sm:p-6 space-y-4">
             <div>
               <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Backup e restauração
@@ -654,7 +665,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* Empresa para Orçamentos PDF */}
           <section
             ref={companySectionRef}
-            className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-4"
+            className="rounded-2xl at-surface-card p-5 sm:p-6 space-y-4"
           >
             <div>
               <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -786,8 +797,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </form>
           </section>
 
+          {/* Atualizações do aplicativo */}
+          <UpdateStatusCard />
+
           {/* Aplicativo e Conta */}
-          <section className="rounded-2xl bg-white dark:bg-[#172438] border border-[#DCE4F0] dark:border-[#24354F] p-5 sm:p-6 space-y-4">
+          <section className="rounded-2xl at-surface-card p-5 sm:p-6 space-y-4">
             <div>
               <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Aplicativo e conta
@@ -815,6 +829,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <span>Abrir para instalar no celular</span>
                   </a>
                 ) : null
+              )}
+
+              {onOpenApkExport && (
+                <Button variant="secondary" onClick={onOpenApkExport}>
+                  <Smartphone className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                  <span>Versão Android (APK)</span>
+                </Button>
               )}
 
               <Button variant="danger" onClick={() => void onSignOut()}>

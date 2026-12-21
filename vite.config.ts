@@ -5,16 +5,65 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+const APP_VERSION = '2.1.0';
+const APP_BUILD_ID = process.env.VITE_BUILD_ID || new Date().toISOString();
+
+function versionManifestPlugin() {
+  const payload = JSON.stringify({
+    version: APP_VERSION,
+    buildId: APP_BUILD_ID,
+  });
+
+  return {
+    name: 'emit-version-manifest',
+    configureServer(server: {
+      middlewares: {
+        use: (
+          path: string,
+          handler: (
+            req: unknown,
+            res: {
+              statusCode: number;
+              setHeader: (k: string, v: string) => void;
+              end: (body: string) => void;
+            }
+          ) => void
+        ) => void;
+      };
+    }) {
+      server.middlewares.use('/version.json', (_req, res) => {
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        res.setHeader('Pragma', 'no-cache');
+        res.end(payload);
+      });
+    },
+    closeBundle(error?: Error): void {
+      if (error) return;
+      const distDir = path.resolve(__dirname, 'dist');
+      if (fs.existsSync(distDir)) {
+        fs.writeFileSync(path.join(distDir, 'version.json'), payload, 'utf-8');
+      }
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
+    define: {
+      __APP_VERSION__: JSON.stringify(APP_VERSION),
+      __APP_BUILD_ID__: JSON.stringify(APP_BUILD_ID),
+    },
     plugins: [
       react(),
       tailwindcss(),
+      versionManifestPlugin(),
       VitePWA({
         strategies: 'injectManifest',
         srcDir: 'src',
         filename: 'sw.ts',
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         includeAssets: [
           'apple-touch-icon.png',
           'pwa-192x192.png',

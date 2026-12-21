@@ -109,8 +109,18 @@ export function createQuoteEntityId(prefix: string): string {
 
 export function generateNextQuoteNumber(existingQuotes: Quote[]): string {
   const year = new Date().getFullYear();
-  const nextIndex = existingQuotes.length + 1;
-  return `ORC-${year}-${String(nextIndex).padStart(3, '0')}`;
+  const prefix = `ORC-${year}-`;
+  let maxSeq = 0;
+  for (const quote of existingQuotes) {
+    if (typeof quote.number === 'string' && quote.number.startsWith(prefix)) {
+      const seq = Number.parseInt(quote.number.slice(prefix.length), 10);
+      if (Number.isFinite(seq) && seq > maxSeq) {
+        maxSeq = seq;
+      }
+    }
+  }
+  const nextIndex = Math.max(existingQuotes.length, maxSeq) + 1;
+  return `${prefix}${String(nextIndex).padStart(3, '0')}`;
 }
 
 export function addDaysToIso(isoDate: string, days: number): string {

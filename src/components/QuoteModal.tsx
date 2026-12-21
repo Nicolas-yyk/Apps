@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileDown, Plus, Trash2, UserPlus, X } from 'lucide-react';
-import { getTodayIsoDate } from '../types/agenda';
+import { getTodayIsoDate, matchesClientIdentity } from '../types/agenda';
 import {
   QUOTE_STATUS_OPTIONS,
   addDaysToIso,
@@ -15,6 +15,7 @@ import {
   type QuoteStatus,
 } from '../types/quotes';
 import { generateQuotePdf } from '../utils/quotePdf';
+import { ModalPortal } from './ui/ModalPortal';
 
 interface QuoteModalProps {
   isOpen: boolean;
@@ -67,6 +68,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
   const [newCliPhone, setNewCliPhone] = useState('');
   const [newCliAddress, setNewCliAddress] = useState('');
   const [savingClient, setSavingClient] = useState(false);
+  const [saveTypedClient, setSaveTypedClient] = useState(true);
 
   const [items, setItems] = useState<QuoteItem[]>([makeEmptyItem()]);
   const [discount, setDiscount] = useState<number>(0);
@@ -75,8 +77,20 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const existingQuotesRef = useRef(existingQuotes);
+  existingQuotesRef.current = existingQuotes;
+  const wasOpenRef = useRef(false);
+  const prevEditQuoteIdRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!isOpen) return;
+    const editId = editingQuote?.id ?? null;
+    const justOpened = isOpen && !wasOpenRef.current;
+    const targetChanged = isOpen && editId !== prevEditQuoteIdRef.current;
+    wasOpenRef.current = isOpen;
+    prevEditQuoteIdRef.current = editId;
+
+    if (!isOpen || (!justOpened && !targetChanged)) return;
+
     if (editingQuote) {
       setNumber(editingQuote.number);
       setIssueDate(editingQuote.issueDate || getTodayIsoDate());
@@ -93,9 +107,10 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
       );
       setDiscount(editingQuote.discount || 0);
       setNotes(editingQuote.notes || '');
+      setSaveTypedClient(false);
     } else {
       const today = getTodayIsoDate();
-      setNumber(generateNextQuoteNumber(existingQuotes));
+      setNumber(generateNextQuoteNumber(existingQuotesRef.current));
       setIssueDate(today);
       setValidUntil(addDaysToIso(today, 7));
       setStatus('rascunho');
@@ -106,6 +121,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
       setItems([makeEmptyItem()]);
       setDiscount(0);
       setNotes('Validade da proposta: 7 dias. Garantia de 90 dias nos serviços executados.');
+      setSaveTypedClient(true);
     }
     setShowNewClientBox(false);
     setNewCliName('');
@@ -113,7 +129,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
     setNewCliAddress('');
     setConfirmDelete(false);
     setErrorMsg(null);
-  }, [isOpen, editingQuote, initialClient, existingQuotes]);
+  }, [isOpen, editingQuote, initialClient]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -133,6 +149,12 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
   }, [confirmDelete]);
 
   const totals = useMemo(() => computeQuoteTotals(items, discount), [items, discount]);
+
+  const matchedClient = useMemo(() => {
+    const clean = clientName.trim();
+    if (!clean) return null;
+    return clients.find((c) => matchesClientIdentity({ nome: clean, tel: clientPhone }, c)) ?? null;
+  }, [clients, clientName, clientPhone]);
 
   if (!isOpen) return null;
 
@@ -189,8 +211,14 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
   };
 
   const handleSaveAndMaybePdf = async (generatePdf: boolean) => {
+    if (submitting) return;
     if (!clientName.trim()) {
       setErrorMsg('Selecione um cliente da lista ou crie um novo cliente.');
+      return;
+    }
+
+    if (validUntil && issueDate && validUntil < issueDate) {
+      setErrorMsg('A data de validade não pode ser anterior à data de emissão.');
       return;
     }
 
@@ -211,6 +239,20 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
     setSubmitting(true);
     setErrorMsg(null);
     try {
+      let resolvedClientId = selectedClientId || matchedClient?.id || '';
+      if (!editingQuote && !showNewClientBox && saveTypedClient && !matchedClient) {
+        const created: QuoteClient = {
+          id: createQuoteEntityId('cli'),
+          name: clientName.trim(),
+          phone: clientPhone.trim(),
+          address: clientAddress.trim(),
+          email: '',
+          notes: '',
+        };
+        await onCreateClient(created);
+        resolvedClientId = created.id;
+      }
+
       const finalTotals = computeQuoteTotals(validItems, discount);
       const nextStatus: QuoteStatus =
         generatePdf && status === 'rascunho' ? 'enviado' : status;
@@ -218,7 +260,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
       const payload: Quote = {
         id: editingQuote?.id || createQuoteEntityId('orc'),
         number: number.trim() || generateNextQuoteNumber(existingQuotes),
-        clientId: selectedClientId,
+        clientId: resolvedClientId,
         clientName: clientName.trim(),
         clientPhone: clientPhone.trim(),
         clientAddress: clientAddress.trim(),
@@ -253,10 +295,13 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
       return;
     }
     setSubmitting(true);
+    setErrorMsg(null);
     try {
       await onDeleteQuote(editingQuote.id);
       onActionNotice?.(`Orçamento ${editingQuote.number} excluído.`);
       onClose();
+    } catch {
+      setErrorMsg('Não foi possível excluir o orçamento agora. Tente novamente.');
     } finally {
       setSubmitting(false);
     }
@@ -268,8 +313,9 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
     'w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#DCE4F0] dark:border-[#24354F] bg-[#F4F7FB] dark:bg-[#0B1220] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs sm:p-4"
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quote-modal-title"
@@ -277,23 +323,28 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
     >
-      <div className="w-full sm:max-w-2xl max-h-[94dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#F4F7FB] dark:bg-[#0B1220] border-t sm:border border-[#DCE4F0] dark:border-[#24354F] shadow-xl">
-        <div className="sm:hidden flex justify-center pt-3 pb-1">
-          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+      <div className="animate-modal-enter w-full sm:max-w-2xl max-h-[94dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#F4F7FB] dark:bg-[#0B1220] border-t sm:border border-[#DCE4F0] dark:border-[#24354F] shadow-2xl overflow-hidden">
+        <div className="sm:hidden flex justify-center pt-3 pb-1 bg-white dark:bg-[#172438]">
+          <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
         </div>
 
-        <div className="flex items-center justify-between px-5 pt-3 sm:pt-5 pb-3 border-b border-[#DCE4F0] dark:border-[#24354F]">
-          <h2
-            id="quote-modal-title"
-            className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]"
-          >
-            {editingQuote ? `Editar ${editingQuote.number}` : 'Novo orçamento'}
-          </h2>
+        <div className="flex items-center justify-between px-5 pt-3 sm:pt-5 pb-3.5 bg-white dark:bg-[#172438] border-b border-[#DCE4F0] dark:border-[#24354F]">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+              Proposta comercial
+            </p>
+            <h2
+              id="quote-modal-title"
+              className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate"
+            >
+              {editingQuote ? `Editar ${editingQuote.number}` : 'Novo orçamento'}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar janela"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-[#EEF3FA] dark:hover:bg-[#172438] transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-[#EEF3FA] dark:hover:bg-[#1D2D46] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -396,7 +447,15 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                   <input
                     type="text"
                     value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setClientName(next);
+                      const sel = clients.find((c) => c.id === selectedClientId);
+                      if (sel && sel.name.trim().toLowerCase() !== next.trim().toLowerCase()) {
+                        setSelectedClientId('');
+                        if (!editingQuote) setSaveTypedClient(true);
+                      }
+                    }}
                     placeholder="Nome do cliente"
                     className={inputBgClass}
                   />
@@ -415,6 +474,19 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
                   placeholder="Endereço do cliente"
                   className={inputBgClass}
                 />
+                {!editingQuote && clientName.trim() && !matchedClient && (
+                  <label className="flex items-start gap-2.5 px-3 py-2 rounded-xl bg-[#2563EB]/5 dark:bg-[#3B82F6]/10 border border-[#2563EB]/20 dark:border-[#3B82F6]/30 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={saveTypedClient}
+                      onChange={(e) => setSaveTypedClient(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded border-[#DCE4F0] text-[#2563EB] shrink-0"
+                    />
+                    <span className="text-xs text-[#0F172A] dark:text-[#F1F5F9]">
+                      Cadastrar <strong>{clientName.trim()}</strong> também na lista de Clientes ao salvar.
+                    </span>
+                  </label>
+                )}
               </div>
             )}
 
@@ -633,5 +705,6 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 };

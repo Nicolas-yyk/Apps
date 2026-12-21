@@ -55,10 +55,16 @@ export const SERVICE_TYPES: ReadonlyArray<string> = [
   'Câmeras',
   'Alarme',
   'Interfone',
+  'Controle de acesso',
   'Outro',
 ];
 
 export const STORAGE_KEY = 'agenda-tecnica-v1';
+
+export function getScopedAppointmentsStorageKey(uid?: string): string {
+  const cleanUid = (uid || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+  return cleanUid ? `${STORAGE_KEY}:${cleanUid}` : STORAGE_KEY;
+}
 
 export function getStatusMeta(status: AppointmentStatus) {
   return STATUS_OPTIONS.find((item) => item.key === status) ?? STATUS_OPTIONS[0];
@@ -70,26 +76,110 @@ export function getNextStatus(current: AppointmentStatus): AppointmentStatus {
   return keys[(idx + 1) % keys.length];
 }
 
+export function formatLocalIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function normalizeIsoDate(raw: string): string {
+  const clean = String(raw || '').trim();
+  if (!clean) return '';
+
+  // Matches YYYY-MM-DD or YYYY-MM-DDTHH:mm... or YYYY/MM/DD
+  const isoMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (isoMatch) {
+    const y = Number(isoMatch[1]);
+    const m = Number(isoMatch[2]);
+    const d = Number(isoMatch[3]);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+
+  // Matches DD/MM/YYYY or DD-MM-YYYY
+  const brMatch = clean.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (brMatch) {
+    const d = Number(brMatch[1]);
+    const m = Number(brMatch[2]);
+    const y = Number(brMatch[3]);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+
+  return '';
+}
+
 export function getTodayIsoDate(): string {
-  const now = new Date();
-  const offset = now.getTimezoneOffset() * 60000;
-  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+  return formatLocalIsoDate(new Date());
+}
+
+export function addDaysIsoDate(isoDate: string, days: number): string {
+  const normalized = normalizeIsoDate(isoDate);
+  if (!normalized) return isoDate;
+  const [y, m, d] = normalized.split('-').map(Number);
+  const base = new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
+  if (Number.isNaN(base.getTime())) return isoDate;
+  base.setDate(base.getDate() + days);
+  return formatLocalIsoDate(base);
 }
 
 export function formatDayLabel(dateStr: string): string {
   if (!dateStr) return 'Sem data';
-  const parsed = new Date(`${dateStr}T12:00:00`);
+  const normalized = normalizeIsoDate(dateStr);
+  if (!normalized) return dateStr;
+  const [y, m, d] = normalized.split('-').map(Number);
+  const parsed = new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
   if (Number.isNaN(parsed.getTime())) return dateStr;
   const formatted = parsed.toLocaleDateString('pt-BR', {
     weekday: 'long',
     day: '2-digit',
     month: 'long',
   });
-  return dateStr === getTodayIsoDate() ? `Hoje · ${formatted}` : formatted;
+  return normalized === getTodayIsoDate() ? `Hoje · ${formatted}` : formatted;
 }
 
 export function digitsOnly(value: string): string {
   return String(value || '').replace(/\D/g, '');
+}
+
+export function normalizePhoneForMatch(phone: string): string {
+  const digits = digitsOnly(phone).replace(/^55/, '');
+  return digits.length >= 8 ? digits.slice(-9) : digits;
+}
+
+export function matchesClientIdentity(
+  appt: Pick<Appointment, 'nome' | 'tel'>,
+  client: { name: string; phone: string }
+): boolean {
+  const apptPhone = normalizePhoneForMatch(appt.tel);
+  const cliPhone = normalizePhoneForMatch(client.phone);
+  if (apptPhone && cliPhone && apptPhone === cliPhone) {
+    return true;
+  }
+  const apptName = appt.nome.trim().toLowerCase();
+  const cliName = client.name.trim().toLowerCase();
+  return Boolean(apptName && cliName && apptName === cliName);
+}
+
+export function findTimeConflicts(
+  items: Appointment[],
+  candidate: { id?: string; data: string; hora: string; status?: AppointmentStatus }
+): Appointment[] {
+  const targetDate = normalizeIsoDate(candidate.data);
+  const targetTime = candidate.hora.trim();
+  if (!targetDate || !targetTime || candidate.status === 'cancelado') {
+    return [];
+  }
+  return items.filter(
+    (item) =>
+      item.id !== candidate.id &&
+      item.status !== 'cancelado' &&
+      normalizeIsoDate(item.data) === targetDate &&
+      item.hora.trim() === targetTime
+  );
 }
 
 export function buildWhatsAppUrl(phone: string): string | null {
@@ -104,9 +194,9 @@ export function buildMapsUrl(address: string): string | null {
     : null;
 }
 
-export function loadAppointments(): Appointment[] {
+export function loadAppointments(uid?: string): Appointment[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(getScopedAppointmentsStorageKey(uid));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -115,11 +205,19 @@ export function loadAppointments(): Appointment[] {
   }
 }
 
-export function saveAppointments(items: Appointment[]): void {
+export function saveAppointments(items: Appointment[], uid?: string): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(getScopedAppointmentsStorageKey(uid), JSON.stringify(items));
   } catch {
     // Ignore storage quota errors gracefully
+  }
+}
+
+export function clearLegacyAppointmentsCache(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
   }
 }
 
