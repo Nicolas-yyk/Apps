@@ -60,7 +60,8 @@ export const ApkExportView: React.FC<ApkExportViewProps> = ({ onBack }) => {
   const [buildTone, setBuildTone] = useState<'success' | 'error' | 'info'>('info');
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
 
-  const termuxCommand = `pkg install openjdk-21 -y && keytool -genkey -v -keystore agenda-tecnica-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias agenda-tecnica && base64 -w 0 agenda-tecnica-release.jks > agenda-tecnica-base64.txt`;
+  const termuxCommand = `pkg install openssl-tool -y && openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 10000 -nodes -subj "/CN=Agenda Tecnica" && openssl pkcs12 -export -in cert.pem -inkey key.pem -out agenda-tecnica-release.jks -name agenda-tecnica && base64 -w 0 agenda-tecnica-release.jks > agenda-tecnica-base64.txt`;
+  const termuxUpdateCommand = `NEW_ZIP=$(ls -t ~/storage/downloads/*online-android-apk*.zip | head -n 1) && cd ~/agenda-apk && rm -rf app gradle .github build.gradle.kts settings.gradle.kts gradle.properties README.md .gitignore && unzip -o "$NEW_ZIP" -d ~/agenda-apk && git add -A && git commit -m "Atualiza APK" && git push`;
 
   const handleCopyText = async (key: string, value: string) => {
     try {
@@ -223,8 +224,9 @@ export const ApkExportView: React.FC<ApkExportViewProps> = ({ onBack }) => {
 
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               O Agenda Técnica já funciona como <strong>aplicativo instalável (WebAPK)</strong> no
-              Android e iPhone, com tela cheia, ícone próprio e botão de{' '}
-              <strong>atualização automática</strong> dentro do app.
+              Android e iPhone, com tela cheia, ícone próprio,{' '}
+              <strong>login com o Google em 1 toque</strong> e{' '}
+              <strong>atualização automática</strong> dentro do app — sem Termux e sem GitHub.
             </p>
 
             {isInstalled ? (
@@ -235,19 +237,19 @@ export const ApkExportView: React.FC<ApkExportViewProps> = ({ onBack }) => {
             ) : (
               <div className="rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] p-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
                 <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                  Como instalar agora no telefone:
+                  Jeito mais fácil (3 toques, sem erro):
                 </p>
                 <ol className="space-y-1.5 list-decimal list-inside leading-relaxed">
                   <li>
                     Toque em <strong>Instalar App</strong> abaixo ou no menu <strong>⋮</strong> do
-                    navegador.
+                    Chrome.
                   </li>
                   <li>
                     Escolha <strong>Instalar aplicativo</strong> ou{' '}
                     <strong>Adicionar à tela inicial</strong>.
                   </li>
                   <li>
-                    Pronto: ele abre como app nativo e recebe atualizações pelo botão no app.
+                    Pronto: ele abre em tela cheia, entra com Google em 1 toque e se atualiza sozinho.
                   </li>
                 </ol>
               </div>
@@ -611,7 +613,35 @@ export const ApkExportView: React.FC<ApkExportViewProps> = ({ onBack }) => {
         <div className="rounded-xl bg-[#0B1220] border border-[#24354F] p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Comando único no Termux
+              Atualizar APK já criado (1 comando no Termux)
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleCopyText('termux-update', termuxUpdateCommand)}
+              className="min-h-[34px] px-2.5 py-1 rounded-lg bg-[#172438] border border-[#24354F] text-[11px] font-semibold text-[#F1F5F9] inline-flex items-center gap-1.5 hover:border-[#3B82F6] transition-colors cursor-pointer"
+            >
+              {copiedCmd === 'termux-update' ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Copiado</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copiar</span>
+                </>
+              )}
+            </button>
+          </div>
+          <pre className="text-[11px] sm:text-xs font-mono text-slate-200 whitespace-pre-wrap break-all leading-relaxed">
+            {termuxUpdateCommand}
+          </pre>
+        </div>
+
+        <div className="rounded-xl bg-[#0B1220] border border-[#24354F] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Criar chave fixa (só na 1ª vez · usa OpenSSL)
             </span>
             <button
               type="button"

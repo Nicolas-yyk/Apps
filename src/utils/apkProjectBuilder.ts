@@ -998,8 +998,9 @@ ${modeSummary}
 ## Chave fixa de assinatura (para atualizar o APK por cima sem desinstalar)
 No **Termux**, execute uma única vez:
 \`\`\`bash
-pkg install openjdk-21 -y
-keytool -genkey -v -keystore agenda-tecnica-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias agenda-tecnica
+pkg install openssl-tool -y
+openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 10000 -nodes -subj "/CN=Agenda Tecnica"
+openssl pkcs12 -export -in cert.pem -inkey key.pem -out agenda-tecnica-release.jks -name agenda-tecnica
 base64 -w 0 agenda-tecnica-release.jks > agenda-tecnica-base64.txt
 \`\`\`
 Depois, no repositório do GitHub, vá em **Settings > Secrets and variables > Actions > New repository secret** e crie os 4 secrets abaixo:

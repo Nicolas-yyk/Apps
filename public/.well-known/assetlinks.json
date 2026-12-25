@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.agendatecnica.app",
+      "sha256_cert_fingerprints": [
+        "FA:3F:79:E9:9B:63:6A:0A:83:6C:06:EF:0E:CA:02:FD:68:C5:51:1B:9B:82:35:FE:3F:22:DC:0C:E9:A9:7A:AA"
+      ]
+    }
+  }
+]

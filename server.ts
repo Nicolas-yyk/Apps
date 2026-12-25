@@ -714,24 +714,26 @@ async function startServer() {
     void runDailyNotificationTick();
   }, 5 * 1000);
 
+  const DEFAULT_ANDROID_PACKAGE_ID = 'br.com.agendatecnica.app';
+  const DEFAULT_ANDROID_SHA256_FINGERPRINTS = [
+    'FA:3F:79:E9:9B:63:6A:0A:83:6C:06:EF:0E:CA:02:FD:68:C5:51:1B:9B:82:35:FE:3F:22:DC:0C:E9:A9:7A:AA',
+  ];
+
   app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
     const rawFingerprints = (process.env.ANDROID_SHA256_FINGERPRINTS || '').trim();
-    const rawPkg = (process.env.ANDROID_PACKAGE_ID || 'br.com.agendatecnica.app').trim();
+    const rawPkg = (process.env.ANDROID_PACKAGE_ID || DEFAULT_ANDROID_PACKAGE_ID).trim();
     const validPkg = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(rawPkg)
       ? rawPkg
-      : 'br.com.agendatecnica.app';
-    const fingerprints = rawFingerprints
+      : DEFAULT_ANDROID_PACKAGE_ID;
+    const envFingerprints = rawFingerprints
       .split(',')
       .map((s) => s.trim().toUpperCase())
       .filter((s) => /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/.test(s));
-
-    if (fingerprints.length === 0) {
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.json([]);
-      return;
-    }
+    const fingerprints =
+      envFingerprints.length > 0 ? envFingerprints : DEFAULT_ANDROID_SHA256_FINGERPRINTS;
 
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
     res.json([
       {
         relation: ['delegate_permission/common.handle_all_urls'],
