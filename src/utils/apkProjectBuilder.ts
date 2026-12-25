@@ -551,6 +551,19 @@ zipStorePath=wrapper/dists
   );
 
   zip.file(
+    '.gitignore',
+    `*.jks
+*.keystore
+release-keystore.jks
+build/
+app/build/
+.gradle/
+local.properties
+.idea/
+`
+  );
+
+  zip.file(
     'app/build.gradle.kts',
     `plugins {
     id("com.android.application")
@@ -569,9 +582,33 @@ android {
         versionName = "${escapeKotlinString(safeVersionName)}"
     }
 
+    val keystoreFile = file("../release-keystore.jks")
+    val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
+    val keyAliasEnv = System.getenv("KEY_ALIAS")
+    val keyPasswordEnv = System.getenv("KEY_PASSWORD")
+    val hasReleaseSigning =
+        keystoreFile.exists() &&
+            !keystorePassword.isNullOrBlank() &&
+            !keyAliasEnv.isNullOrBlank() &&
+            !keyPasswordEnv.isNullOrBlank()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = keystoreFile
+                storePassword = keystorePassword
+                keyAlias = keyAliasEnv
+                keyPassword = keyPasswordEnv
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -729,13 +766,51 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Compilar APK de Debug
+      - name: Verificar chave fixa de assinatura (GitHub Secrets)
+        id: signing
+        env:
+          KEYSTORE_BASE64: \${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: \${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: \${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\\r\\n ' | base64 -d > release-keystore.jks
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Chave fixa detectada: compilando app-release.apk assinado."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Secrets de assinatura nao configurados: compilando app-debug.apk."
+          fi
+
+      - name: Compilar APK Release (assinado com chave fixa)
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          KEYSTORE_PASSWORD: \${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: \${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Compilar APK Debug (fallback sem chave fixa)
+        if: steps.signing.outputs.enabled != 'true'
         run: gradle assembleDebug --no-daemon
 
-      - name: Publicar arquivo APK
+      - name: Remover chave temporaria do runner
+        if: always()
+        run: rm -f release-keystore.jks
+
+      - name: Publicar APK Release assinado
+        if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: agenda-tecnica-apk
+          name: agenda-tecnica-apk-release
+          path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Publicar APK Debug
+        if: steps.signing.outputs.enabled != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: agenda-tecnica-apk-debug
           path: app/build/outputs/apk/debug/app-debug.apk
 `
   );
@@ -755,18 +830,33 @@ Pacote Android: \`${pkg}\`
 
 ${modeSummary}
 
+## Chave fixa de assinatura (para atualizar o APK por cima sem desinstalar)
+No **Termux**, execute uma única vez:
+\`\`\`bash
+pkg install openjdk-21 -y
+keytool -genkey -v -keystore agenda-tecnica-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias agenda-tecnica
+base64 -w 0 agenda-tecnica-release.jks > agenda-tecnica-base64.txt
+\`\`\`
+Depois, no repositório do GitHub, vá em **Settings > Secrets and variables > Actions > New repository secret** e crie os 4 secrets abaixo:
+- \`KEYSTORE_BASE64\`: conteúdo completo do arquivo \`agenda-tecnica-base64.txt\`
+- \`KEYSTORE_PASSWORD\`: senha definida para o arquivo \`.jks\`
+- \`KEY_ALIAS\`: \`agenda-tecnica\`
+- \`KEY_PASSWORD\`: senha da chave (pode ser igual à do \`.jks\`)
+
+> **Importante:** Nunca suba o arquivo \`.jks\` nem o \`.txt\` para o repositório público. Guarde ambos em um backup privado seguro.
+
 ## Opção 1: Gerar o .apk na nuvem (GitHub Actions — sem instalar nada no PC)
 1. Crie um repositório no GitHub e envie todos os arquivos deste ZIP.
-2. Abra a aba **Actions** do repositório.
-3. Execute o workflow **Gerar APK Android** (ou aguarde o término automático após o envio).
-4. Ao finalizar, baixe o artefato **agenda-tecnica-apk** com o arquivo \`app-debug.apk\`.
-5. Envie o \`app-debug.apk\` para o celular Android e toque para instalar.
+2. (Opcional recomendado) Configure os 4 secrets acima para gerar o \`app-release.apk\` assinado com sua chave fixa.
+3. Abra a aba **Actions** do repositório.
+4. Execute o workflow **Gerar APK Android** (ou aguarde o término automático após o envio).
+5. Baixe o artefato **agenda-tecnica-apk-release** (ou **agenda-tecnica-apk-debug** se ainda não configurou os secrets).
+6. Envie o \`.apk\` para o celular Android e toque para instalar.
 
 ## Opção 2: Gerar o .apk no Android Studio
 1. Abra esta pasta no **Android Studio**.
 2. Aguarde a sincronização do Gradle.
-3. Clique em **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
-4. O arquivo gerado estará em \`app/build/outputs/apk/debug/app-debug.apk\`.
+3. Clique em **Build > Build Bundle(s) / APK(s) > Build APK(s)** (ou **Generate Signed Bundle / APK** usando seu \`.jks\`).
 `
   );
 

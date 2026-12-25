@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileCode2,
   FolderArchive,
   Globe,
+  KeyRound,
   RefreshCw,
   Smartphone,
   Upload,
@@ -55,6 +58,20 @@ export const ApkExportView: React.FC<ApkExportViewProps> = ({ onBack }) => {
   const [buildingZip, setBuildingZip] = useState(false);
   const [buildFeedback, setBuildFeedback] = useState<string | null>(null);
   const [buildTone, setBuildTone] = useState<'success' | 'error' | 'info'>('info');
+  const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
+
+  const termuxCommand = `pkg install openjdk-21 -y && keytool -genkey -v -keystore agenda-tecnica-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias agenda-tecnica && base64 -w 0 agenda-tecnica-release.jks > agenda-tecnica-base64.txt`;
+
+  const handleCopyText = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedCmd(key);
+      window.setTimeout(() => setCopiedCmd(null), 2200);
+    } catch {
+      setBuildTone('error');
+      setBuildFeedback('Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.');
+    }
+  };
 
   useEffect(() => {
     if (mode !== 'offline' || htmlSource) return;
@@ -497,9 +514,10 @@ export const ApkExportView: React.FC<ApkExportViewProps> = ({ onBack }) => {
             <p>
               Ícone oficial em 5 densidades Android, Kotlin <span className="font-mono">MainActivity</span>,
               cookies/sessão salvos, abertura nativa de WhatsApp/Maps/telefone, upload de logo e
-              backup JSON, tela de sem conexão e workflow{' '}
-              <span className="font-mono">.github/workflows/build-apk.yml</span> para gerar o{' '}
-              <span className="font-mono">app-debug.apk</span> na nuvem.
+              backup JSON, tela de sem conexão, <span className="font-mono">.gitignore</span> e workflow{' '}
+              <span className="font-mono">.github/workflows/build-apk.yml</span> pronto para assinar{' '}
+              <span className="font-mono">app-release.apk</span> com sua chave fixa (ou{' '}
+              <span className="font-mono">app-debug.apk</span> se os secrets ainda não existirem).
             </p>
           </div>
 
@@ -555,7 +573,7 @@ export const ApkExportView: React.FC<ApkExportViewProps> = ({ onBack }) => {
             {
               step: '4',
               title: 'Instale no Android',
-              desc: 'Baixe o artefato agenda-tecnica-apk e toque no .apk para instalar no celular.',
+              desc: 'Baixe o artefato gerado (release ou debug) e toque no .apk para instalar no celular.',
             },
           ].map((item) => (
             <div
@@ -569,6 +587,109 @@ export const ApkExportView: React.FC<ApkExportViewProps> = ({ onBack }) => {
               <p className="leading-relaxed">{item.desc}</p>
             </div>
           ))}
+        </div>
+      </Card>
+
+      {/* Chave fixa de assinatura (Termux + GitHub Secrets) */}
+      <Card className="p-5 sm:p-6 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                Chave fixa de assinatura (Termux + GitHub Secrets)
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Crie uma única vez para instalar futuras versões do APK por cima da antiga sem perder dados.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-[#0B1220] border border-[#24354F] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Comando único no Termux
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleCopyText('termux', termuxCommand)}
+              className="min-h-[34px] px-2.5 py-1 rounded-lg bg-[#172438] border border-[#24354F] text-[11px] font-semibold text-[#F1F5F9] inline-flex items-center gap-1.5 hover:border-[#3B82F6] transition-colors cursor-pointer"
+            >
+              {copiedCmd === 'termux' ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Copiado</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copiar</span>
+                </>
+              )}
+            </button>
+          </div>
+          <pre className="text-[11px] sm:text-xs font-mono text-slate-200 whitespace-pre-wrap break-all leading-relaxed">
+            {termuxCommand}
+          </pre>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+            Secrets para adicionar no GitHub (Settings → Secrets and variables → Actions):
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            {[
+              {
+                name: 'KEYSTORE_BASE64',
+                desc: 'Conteúdo completo do arquivo agenda-tecnica-base64.txt',
+              },
+              {
+                name: 'KEYSTORE_PASSWORD',
+                desc: 'Senha que você definiu ao gerar o arquivo .jks',
+              },
+              {
+                name: 'KEY_ALIAS',
+                desc: 'Valor exato: agenda-tecnica',
+              },
+              {
+                name: 'KEY_PASSWORD',
+                desc: 'Senha da chave (pode ser igual à do .jks)',
+              },
+            ].map((secret) => (
+              <div
+                key={secret.name}
+                className="rounded-xl bg-[#F4F7FB] dark:bg-[#0B1220] border border-[#DCE4F0] dark:border-[#24354F] p-3 flex items-start justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono font-bold text-[#2563EB] dark:text-[#60A5FA] break-all">
+                    {secret.name}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                    {secret.desc}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyText(secret.name, secret.name)}
+                  aria-label={`Copiar nome ${secret.name}`}
+                  className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg border border-[#DCE4F0] dark:border-[#24354F] bg-white dark:bg-[#172438] text-slate-600 dark:text-slate-300 hover:text-[#2563EB] shrink-0 cursor-pointer"
+                >
+                  {copiedCmd === secret.name ? (
+                    <Check className="w-3.5 h-3.5 text-[#16A34A]" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-[#D97706] dark:text-amber-400 font-medium leading-relaxed">
+            Guarde o arquivo agenda-tecnica-release.jks e as senhas fora do GitHub em um backup privado.
+            Nunca envie o .jks para o repositório.
+          </p>
         </div>
       </Card>
     </div>
