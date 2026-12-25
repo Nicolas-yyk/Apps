@@ -314,11 +314,11 @@ export const ApkExportView: React.FC<ApkExportViewProps> = ({ onBack }) => {
               <div className="flex items-center gap-2">
                 <Globe className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
                 <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                  Online · Auto-atualizável
+                  Online · Chrome / TWA
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                Recomendado. Carrega o sistema oficial com conta, nuvem e atualizações automáticas.
+                Recomendado. Login com Google em 1 toque, notificações e atualizações automáticas.
               </p>
             </button>
 
@@ -512,11 +512,11 @@ export const ApkExportView: React.FC<ApkExportViewProps> = ({ onBack }) => {
               O que já vai incluso no pacote ZIP:
             </p>
             <p>
-              Ícone oficial em 5 densidades Android, Kotlin <span className="font-mono">MainActivity</span>,
-              cookies/sessão salvos, abertura nativa de WhatsApp/Maps/telefone, upload de logo e
-              backup JSON, tela de sem conexão, <span className="font-mono">.gitignore</span> e workflow{' '}
-              <span className="font-mono">.github/workflows/build-apk.yml</span> pronto para assinar{' '}
-              <span className="font-mono">app-release.apk</span> com sua chave fixa (ou{' '}
+              Ícone oficial em 5 densidades Android, motor <strong>Chrome / TWA</strong> (no modo
+              online) com <strong>login Google em 1 toque</strong> sem erro de sessão, suporte a{' '}
+              <span className="font-mono">assetlinks.json</span>, <span className="font-mono">.gitignore</span>{' '}
+              e workflow <span className="font-mono">.github/workflows/build-apk.yml</span> pronto
+              para assinar <span className="font-mono">app-release.apk</span> com sua chave fixa (ou{' '}
               <span className="font-mono">app-debug.apk</span> se os secrets ainda não existirem).
             </p>
           </div>

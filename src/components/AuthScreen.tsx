@@ -48,9 +48,25 @@ function mapAuthError(code: string): string {
       return 'O provedor E-mail/Senha ainda não foi ativado no Console do Firebase (Authentication > Sign-in method > E-mail/senha). Você já pode entrar com o botão do Google abaixo.';
     case 'auth/too-many-requests':
       return 'Muitas tentativas seguidas. Aguarde alguns instantes antes de tentar novamente.';
+    case 'auth/web-storage-unsupported':
+    case 'auth/missing-initial-state':
+      return 'Este navegador bloqueou os dados do login do Google. Entre usando seu e-mail e senha abaixo.';
+    case 'auth/unauthorized-domain':
+      return 'Este endereço ainda não está autorizado no login do Google. Use e-mail e senha abaixo.';
+    case 'auth/network-request-failed':
+      return 'Sem conexão com a internet. Verifique sua rede e tente novamente.';
     default:
       return 'Não foi possível concluir o acesso. Tente novamente.';
   }
+}
+
+function isInAndroidApkWebView(): boolean {
+  if (typeof window === 'undefined') return false;
+  const hasBridge = Boolean(
+    (window as unknown as { AndroidBridge?: unknown }).AndroidBridge
+  );
+  const isWvUa = /;\s*wv\)/i.test(navigator.userAgent || '');
+  return hasBridge || isWvUa;
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({
@@ -65,6 +81,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const inApkWebView = isInAndroidApkWebView();
 
   if (unverifiedUser) {
     const handleResend = async () => {
@@ -165,9 +182,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   }
 
   const handleGoogleLogin = async () => {
-    setLoading(true);
     setError(null);
     setInfo(null);
+    if (inApkWebView) {
+      setInfo(
+        'No aplicativo Android (APK), o login por janela do Google é bloqueado pelo navegador. Entre com seu e-mail e senha abaixo — se sua conta foi criada com o Google, toque em "Esqueci a senha" uma única vez para definir uma senha.'
+      );
+      return;
+    }
+    setLoading(true);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
@@ -309,6 +332,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </svg>
             <span>Continuar com o Google</span>
           </button>
+
+          {inApkWebView && (
+            <p className="text-[11px] text-[#D97706] dark:text-amber-400 leading-relaxed -mt-3">
+              No APK Android, use <strong>e-mail e senha</strong> abaixo (se você criou a conta pelo Google, toque em <strong>Esqueci a senha</strong> uma vez para definir sua senha).
+            </p>
+          )}
 
           <div className="flex items-center gap-3">
             <div className="h-px flex-1 bg-[#DCE4F0] dark:bg-[#24354F]" />

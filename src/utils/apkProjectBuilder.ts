@@ -628,16 +628,185 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")${
+      mode === 'online'
+        ? '\n    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.5.0")'
+        : ''
+    }
 }
 `
   );
 
   zip.file('app/proguard-rules.pro', '# Keep rules for release builds\n');
 
-  zip.file(
-    'app/src/main/AndroidManifest.xml',
-    `<?xml version="1.0" encoding="utf-8"?>
+  let parsedScheme = 'https';
+  let parsedHost = '';
+  let parsedOrigin = '';
+  try {
+    const parsedUrl = new URL(appUrl);
+    parsedScheme = parsedUrl.protocol.replace(':', '') || 'https';
+    parsedHost = parsedUrl.hostname;
+    parsedOrigin = parsedUrl.origin;
+  } catch {
+    parsedScheme = 'https';
+    parsedHost = '';
+    parsedOrigin = appUrl;
+  }
+
+  const assetStatementsJson = JSON.stringify([
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'web',
+        site: parsedOrigin || appUrl,
+      },
+    },
+  ]);
+
+  if (mode === 'online') {
+    zip.file(
+      'app/src/main/AndroidManifest.xml',
+      `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="${allowCleartext ? 'true' : 'false'}"
+        android:theme="@style/Theme.AgendaTecnica">
+
+        <meta-data
+            android:name="asset_statements"
+            android:resource="@string/asset_statements" />
+
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:alwaysRetainTaskState="true"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.AgendaTecnica.Twa">
+            <meta-data
+                android:name="android.support.customtabs.trusted.DEFAULT_URL"
+                android:value="@string/launch_url" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
+                android:resource="@color/primary" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR_DARK"
+                android:resource="@color/primary_dark" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
+                android:resource="@color/bg_dark" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR_DARK"
+                android:resource="@color/bg_dark" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY"
+                android:value="webview" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+${
+  parsedHost
+    ? `
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="${escapeXml(parsedScheme)}"
+                    android:host="${escapeXml(parsedHost)}" />
+            </intent-filter>`
+    : ''
+}
+        </activity>
+
+        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
+
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.WebViewFallbackActivity"
+            android:configChanges="orientation|screenSize" />
+
+        <service
+            android:name="com.google.androidbrowserhelper.trusted.DelegationService"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+    </application>
+
+</manifest>
+`
+    );
+
+    zip.file(
+      'app/src/main/res/values/strings.xml',
+      `<resources>
+    <string name="app_name">${escapeXml(safeName)}</string>
+    <string name="launch_url" translatable="false">${escapeXml(appUrl)}</string>
+    <string name="asset_statements" translatable="false">${escapeXml(assetStatementsJson)}</string>
+</resources>
+`
+    );
+
+    zip.file(
+      'app/src/main/res/values/colors.xml',
+      `<resources>
+    <color name="primary">${safeColor}</color>
+    <color name="primary_dark">${safeColor}</color>
+    <color name="bg_dark">#0B1220</color>
+</resources>
+`
+    );
+
+    zip.file(
+      'app/src/main/res/values/themes.xml',
+      `<resources>
+    <style name="Theme.AgendaTecnica" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/primary</item>
+    </style>
+    <style name="Theme.AgendaTecnica.Twa" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>
+`
+    );
+  } else {
+    zip.file(
+      'app/src/main/AndroidManifest.xml',
+      `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -684,51 +853,45 @@ dependencies {
 
 </manifest>
 `
-  );
+    );
 
-  zip.file(
-    'app/src/main/res/values/strings.xml',
-    `<resources>
+    zip.file(
+      'app/src/main/res/values/strings.xml',
+      `<resources>
     <string name="app_name">${escapeXml(safeName)}</string>
 </resources>
 `
-  );
+    );
 
-  zip.file(
-    'app/src/main/res/values/colors.xml',
-    `<resources>
+    zip.file(
+      'app/src/main/res/values/colors.xml',
+      `<resources>
     <color name="primary">${safeColor}</color>
     <color name="primary_dark">${safeColor}</color>
 </resources>
 `
-  );
+    );
 
-  zip.file(
-    'app/src/main/res/values/themes.xml',
-    `<resources>
+    zip.file(
+      'app/src/main/res/values/themes.xml',
+      `<resources>
     <style name="Theme.AgendaTecnica" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:statusBarColor">@color/primary</item>
     </style>
 </resources>
 `
-  );
-
-  zip.file(
-    `app/src/main/kotlin/${pkgPath}/MainActivity.kt`,
-    buildMainActivityKotlin({
-      pkg,
-      mode,
-      safeColor,
-      appUrl,
-    })
-  );
-
-  if (mode === 'online') {
-    zip.file(
-      'app/src/main/assets/offline.html',
-      buildOfflineFallbackHtml(safeName, safeColor)
     );
-  } else {
+
+    zip.file(
+      `app/src/main/kotlin/${pkgPath}/MainActivity.kt`,
+      buildMainActivityKotlin({
+        pkg,
+        mode,
+        safeColor,
+        appUrl,
+      })
+    );
+
     zip.file('app/src/main/assets/index.html', config.htmlContent || '');
   }
 
@@ -778,6 +941,8 @@ jobs:
             printf '%s' "$KEYSTORE_BASE64" | tr -d '\\r\\n ' | base64 -d > release-keystore.jks
             echo "enabled=true" >> "$GITHUB_OUTPUT"
             echo "Chave fixa detectada: compilando app-release.apk assinado."
+            echo "--- SHA-256 para assetlinks.json (opcional, remove a barra do Chrome no TWA) ---"
+            keytool -list -v -keystore release-keystore.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | grep -i "SHA256:" || true
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "Secrets de assinatura nao configurados: compilando app-debug.apk."
@@ -817,7 +982,7 @@ jobs:
 
   const modeSummary =
     mode === 'online'
-      ? `Este pacote carrega o endereço oficial publicado (${appUrl}) com atualizações automáticas sem precisar gerar novo APK, além de tela offline amigável, suporte a Backup/Restauração JSON nativo e abertura automática de WhatsApp e Google Maps.`
+      ? `Este pacote usa **Chrome Custom Tabs / Trusted Web Activity (TWA)** apontando para ${appUrl}. Assim o **login com o Google funciona com 1 toque** usando a sessão real do Chrome, além de notificações, PWA e atualizações automáticas pelo botão dentro do app. Para esconder completamente a barra superior do Chrome (modo tela cheia TWA), copie a linha \`SHA256:\` exibida no log do GitHub Actions e configure as variáveis \`ANDROID_SHA256_FINGERPRINTS\` e \`ANDROID_PACKAGE_ID\` no servidor (servido automaticamente em \`/.well-known/assetlinks.json\`).`
       : `Este pacote contém o arquivo HTML embutido em \`app/src/main/assets/index.html\`, suporte a \`localStorage\`, Backup/Restauração de JSON nativo, links externos para WhatsApp e Google Maps e ícones em 5 densidades.`;
 
   zip.file(

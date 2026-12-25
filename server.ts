@@ -714,6 +714,36 @@ async function startServer() {
     void runDailyNotificationTick();
   }, 5 * 1000);
 
+  app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
+    const rawFingerprints = (process.env.ANDROID_SHA256_FINGERPRINTS || '').trim();
+    const rawPkg = (process.env.ANDROID_PACKAGE_ID || 'br.com.agendatecnica.app').trim();
+    const validPkg = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(rawPkg)
+      ? rawPkg
+      : 'br.com.agendatecnica.app';
+    const fingerprints = rawFingerprints
+      .split(',')
+      .map((s) => s.trim().toUpperCase())
+      .filter((s) => /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/.test(s));
+
+    if (fingerprints.length === 0) {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.json([]);
+      return;
+    }
+
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.json([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: {
+          namespace: 'android_app',
+          package_name: validPkg,
+          sha256_cert_fingerprints: fingerprints,
+        },
+      },
+    ]);
+  });
+
   app.get('/api/notifications/vapid-public-key', verifyFirebaseAuth, (_req: Request, res: Response) => {
     try {
       const { publicKey } = getVapidKeys();
